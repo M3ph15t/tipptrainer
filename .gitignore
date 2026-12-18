@@ -1,0 +1,5 @@
+dist/
+daten/
+tools/fenster/bin/
+node_modules/
+*.log

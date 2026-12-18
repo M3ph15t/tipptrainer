@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="dunkel">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tipptrainer – Offline</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+<script>
+  // Zuletzt gewähltes Theme sofort setzen (nur eine Kopie fürs schnelle Laden; maßgeblich ist die Einstellung in der Datenbank)
+  try { var t = localStorage.getItem('tipptrainer.theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
+</head>
+<body>
+<main class="app">
+  <header class="topbar">
+    <div class="brand"><span class="brand-key" aria-hidden="true">T</span><h1>Tipptrainer</h1></div>
+    <div class="topbar-right">
+      <div class="goal" id="daily-goal" title="Tagesziel">
+        <span class="goal-ring" id="goal-ring" aria-hidden="true"></span>
+        <span class="goal-text" id="goal-text">0 %</span>
+      </div>
+      <button id="btn-quit" class="btn-ghost" title="Tipptrainer beenden (der Fortschritt ist gespeichert)" hidden>✕ Beenden</button>
+      <button id="btn-settings" class="btn-ghost" title="Einstellungen">⚙ Einstellungen</button>
+    </div>
+  </header>
+
+  <div class="store-banner" id="store-banner" hidden></div>
+
+  <!-- Einstellungsseite (wird von settings-ui.js gefüllt) -->
+  <section class="settings-screen" id="settings-screen" aria-label="Einstellungen"></section>
+
+  <section class="metrics practice-only">
+    <div class="metric-hero"><span class="value" id="metric-wpm">0</span><span class="label" id="metric-speed-label">WPM</span></div>
+    <div class="metric-hero"><span class="value" id="metric-acc">100%</span><span class="label">Genauigkeit</span></div>
+    <div class="metric-side">
+      <div class="metric"><span class="label">Fokus</span><span class="value focus-value" id="metric-focus">–</span></div>
+      <div class="metric"><span class="label">Buchstaben</span><span class="value" id="metric-letters">0/0</span></div>
+      <div class="metric"><span class="label">Score</span><span class="value" id="metric-score">0</span></div>
+      <div class="metric"><span class="label">Fehler</span><span class="value" id="metric-errors">0</span></div>
+    </div>
+  </section>
+
+  <section class="practice practice-only">
+    <div class="practice-head">
+      <span class="lesson-info" id="lesson-info">Lektion 1</span>
+      <div class="controls">
+        <label class="free-toggle" id="free-toggle" title="Ohne Fokus-Buchstaben: abwechslungsreiche Wörter mit allen Buchstaben (nur bei geführten Lektionen)">
+          <input type="checkbox" id="chk-free"> Freies Schreiben
+        </label>
+        <button id="btn-reset" class="btn-ghost" title="Neuer Text (Strg+←)">↻ Neuer Text</button>
+        <button id="btn-skip" class="btn-ghost" title="Lektion überspringen (Strg+→)">Überspringen →</button>
+      </div>
+    </div>
+    <div class="result" id="result-card" hidden></div>
+    <div class="text-area" id="text-area" aria-label="Übungstext"></div>
+    <p class="hint" id="typing-hint">Einfach lostippen.</p>
+    <input id="hidden-input" class="hidden-input" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Eingabefeld">
+  </section>
+
+  <section class="keyboard-wrap practice-only">
+    <div class="keyboard" id="keyboard" aria-label="Bildschirmtastatur"></div>
+  </section>
+
+  <!-- Einklappbare Abschnitte: Zustand als Einstellung (data-setting) gemerkt, siehe js/main.js -->
+  <section class="stats practice-only">
+    <details class="fold" data-setting="ui.historyOpen" open>
+      <summary title="Ein- oder ausklappen"><h2>Verlauf <span class="h-sub" id="history-sub"></span></h2></summary>
+      <div class="history" id="history"></div>
+    </details>
+  </section>
+
+  <section class="stats practice-only">
+    <details class="fold" data-setting="ui.keysOpen" open>
+      <summary title="Ein- oder ausklappen"><h2>Tasten</h2></summary>
+      <div class="keyboard kb-heat" id="kb-heat" aria-label="Lernstand je Taste"></div>
+      <p class="legend">
+        <span class="legend-swatch" style="--conf-hue:0"></span> langsam
+        <span class="legend-swatch" style="--conf-hue:60"></span> fast geschafft
+        <span class="legend-swatch" style="--conf-hue:120"></span> Ziel erreicht
+        <span class="legend-focus">a</span> Fokus
+      </p>
+      <details class="key-details">
+        <summary>Einzelwerte je Taste</summary>
+        <div class="key-stats" id="key-stats"></div>
+      </details>
+    </details>
+  </section>
+
+  <section class="stats practice-only">
+    <details class="fold" data-setting="ui.statsOpen" open>
+      <summary title="Ein- oder ausklappen"><h2>Statistik</h2></summary>
+      <div class="stats-grid" id="stats-grid"></div>
+      <div class="streaks" id="streaks"></div>
+    </details>
+  </section>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<script src="js/words.js"></script>
+<script src="js/nouns.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/data.js"></script>
+<script src="js/settings.js"></script>
+<script src="js/stats.js"></script>
+<script src="js/keyboard.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/sounds.js"></script>
+<script src="js/settings-ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

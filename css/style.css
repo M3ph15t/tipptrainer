@@ -1,0 +1,703 @@
+/* Tipptrainer – Offline – Themes und Layout, keine externen Schriften.
+   Alle Farben kommen aus Variablen; jedes Theme (html[data-theme]) setzt sie neu. */
+
+/* ---------- Themes ---------- */
+:root, [data-theme="dunkel"] {
+  --bg: #14161b;
+  --surface: #1b1e25;        /* Übungstext, Karten */
+  --surface-2: #232731;      /* Knöpfe, Felder */
+  --border: #2c313c;
+  --border-soft: #22262f;
+  --text: #e6e8ee;
+  --muted: #8b93a3;
+  --faint: #78808f;          /* noch nicht getippter Text */
+  --typed: #4ade80;          /* richtig getippt */
+  --current-text: #ffffff;
+  --accent: #60a5fa;         /* Cursor, aktiv, Hauptknopf */
+  --on-accent: #0b1220;
+  --good: #4ade80;
+  --warn: #fbbf24;
+  --bad: #f87171;
+  --focus: #fbbf24;
+  --key-bg: #232731;
+  --key-border: #2e3340;
+  --key-shadow: #0e1015;
+  --key-text: #d3d7e0;
+  --key-depth: 4px;
+  --key-locked-bg: #191b21;
+  --key-locked-border: #22262f;
+  --key-locked-text: #464c59;
+  --key-inactive-border: #1f232b;
+  --key-inactive-text: #363b46;
+  --key-current-bg: #25406a;
+  --key-current-text: #dbeafe;
+  --zone-mix: 24%;
+  --conf-bg: 45% 24%;
+  --conf-border: 55% 40%;
+  --conf-text: 80% 82%;
+  --track: #2a2f3a;
+  color-scheme: dark;
+}
+
+/* OLED: echtes Schwarz, keine Flächen, nur Umrisse; Akzent Weiß */
+[data-theme="oled"] {
+  --bg: #000000;
+  --surface: #000000;
+  --surface-2: #000000;
+  --border: #1f1f1f;
+  --border-soft: #121212;
+  --text: #e6e6e6;
+  --muted: #5c5c5c;
+  --faint: #555555;
+  --typed: #a8a8a8;
+  --current-text: #ffffff;
+  --accent: #ffffff;
+  --on-accent: #000000;
+  --good: #a8a8a8;
+  --warn: #fbbf24;
+  --bad: #f87171;
+  --focus: #fbbf24;
+  --key-bg: transparent;
+  --key-border: #1f1f1f;
+  --key-shadow: #1f1f1f;
+  --key-text: #8a8a8a;
+  --key-depth: 1px;
+  --key-locked-bg: transparent;
+  --key-locked-border: #141414;
+  --key-locked-text: #2a2a2a;
+  --key-inactive-border: #0f0f0f;
+  --key-inactive-text: #202020;
+  --key-current-bg: transparent;
+  --key-current-text: #ffffff;
+  --conf-border: 60% 35%;
+  --conf-text: 70% 65%;
+  --track: #1a1a1a;
+  color-scheme: dark;
+}
+
+/* Nachtblau: lebendig, Indigo-Akzent, Tasten mit Tiefe */
+[data-theme="nacht"] {
+  --bg: #0b1020;
+  --surface: #111830;
+  --surface-2: #18213b;
+  --border: #232d4d;
+  --border-soft: #1a2340;
+  --text: #e0e7ff;
+  --muted: #7d87a8;
+  --faint: #656f94;
+  --typed: #e0e7ff;
+  --current-text: #ffffff;
+  --accent: #818cf8;
+  --on-accent: #0b1020;
+  --good: #86efac;
+  --warn: #fde68a;
+  --bad: #fca5a5;
+  --focus: #fde68a;
+  --key-bg: #1a2238;
+  --key-border: #263052;
+  --key-shadow: #070a14;
+  --key-text: #c7d2fe;
+  --key-depth: 5px;
+  --key-locked-bg: #10162a;
+  --key-locked-border: #18203a;
+  --key-locked-text: #36406a;
+  --key-inactive-border: #141b33;
+  --key-inactive-text: #283050;
+  --key-current-bg: #4f46e5;
+  --key-current-text: #ffffff;
+  --conf-bg: 50% 22%;
+  --conf-border: 60% 42%;
+  --conf-text: 85% 80%;
+  --track: #1e2640;
+  color-scheme: dark;
+}
+
+/* Ruhig: gedämpft, Gold-Akzent, Tastatur tritt zurück */
+[data-theme="ruhig"] {
+  --bg: #1b1c20;
+  --surface: #1f2025;
+  --surface-2: #26272c;
+  --border: #2e3036;
+  --border-soft: #25262b;
+  --text: #d1d0c5;
+  --muted: #77797f;
+  --faint: #6f7179;
+  --typed: #d1d0c5;
+  --current-text: #ffffff;
+  --accent: #e2b714;
+  --on-accent: #1b1c20;
+  --good: #a3be8c;
+  --warn: #e2b714;
+  --bad: #ca4754;
+  --focus: #e2b714;
+  --key-bg: #222328;
+  --key-border: #2a2b31;
+  --key-shadow: #17181b;
+  --key-text: #77797f;
+  --key-depth: 2px;
+  --key-locked-bg: #1d1e22;
+  --key-locked-border: #232428;
+  --key-locked-text: #3b3d43;
+  --key-inactive-border: #212226;
+  --key-inactive-text: #303237;
+  --key-current-bg: #3a3320;
+  --key-current-text: #e2b714;
+  --zone-mix: 14%;
+  --conf-bg: 30% 22%;
+  --conf-border: 40% 38%;
+  --conf-text: 60% 72%;
+  --track: #2a2b31;
+  color-scheme: dark;
+}
+
+/* Hell: Papierton, Terrakotta-Akzent */
+[data-theme="hell"] {
+  --bg: #f4efe6;
+  --surface: #fbf8f2;
+  --surface-2: #fffdf8;
+  --border: #e2d9c8;
+  --border-soft: #ebe4d6;
+  --text: #3d342a;
+  --muted: #8a7f6e;
+  --faint: #b5aa98;
+  --typed: #3d342a;
+  --current-text: #1f1a14;
+  --accent: #c0582f;
+  --on-accent: #ffffff;
+  --good: #4d7c0f;
+  --warn: #b45309;
+  --bad: #b91c1c;
+  --focus: #b45309;
+  --key-bg: #fffaf2;
+  --key-border: #ddd3c2;
+  --key-shadow: #d6cbb7;
+  --key-text: #5c5244;
+  --key-depth: 3px;
+  --key-locked-bg: #f1ebe0;
+  --key-locked-border: #e6ddcd;
+  --key-locked-text: #c9bea9;
+  --key-inactive-border: #ece5d8;
+  --key-inactive-text: #d6ccba;
+  --key-current-bg: #f6dccf;
+  --key-current-text: #9a3f1c;
+  --zone-mix: 22%;
+  --conf-bg: 65% 88%;
+  --conf-border: 45% 55%;
+  --conf-text: 70% 26%;
+  --track: #e6ddcd;
+  color-scheme: light;
+}
+
+/* ---------- Grundlayout ---------- */
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  min-height: 100vh;
+  transition: background-color 200ms ease, color 200ms ease;
+}
+
+.app {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 18px 22px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+/* ---------- Knöpfe ---------- */
+button {
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 7px 12px;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: color 120ms ease, border-color 120ms ease, background-color 120ms ease;
+}
+button:hover { border-color: var(--accent); color: var(--accent); }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.btn-ghost { background: transparent; border-color: transparent; color: var(--muted); }
+.btn-ghost:hover { background: var(--surface-2); border-color: var(--border); color: var(--text); }
+.btn-neben:hover { border-color: var(--accent); color: var(--accent); }
+.btn-haupt { background: var(--accent) !important; border-color: var(--accent) !important; color: var(--on-accent) !important; font-weight: 600; }
+.btn-haupt:hover { filter: brightness(1.1); }
+.btn-mini { padding: 2px 9px !important; font-size: 15px !important; line-height: 1.2; }
+button.danger { color: var(--bad); }
+button.danger:hover { color: var(--bad); border-color: var(--bad); background: color-mix(in srgb, var(--bad) 10%, transparent); }
+
+/* ---------- Kopf ---------- */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand h1 { font-size: 19px; margin: 0; font-weight: 600; letter-spacing: 0.3px; }
+.brand-key {
+  width: 30px; height: 30px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 7px;
+  font: 700 15px Consolas, "Cascadia Mono", monospace;
+  color: var(--accent);
+  background: var(--key-bg);
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--key-border));
+  border-bottom: var(--key-depth) solid color-mix(in srgb, var(--accent) 35%, var(--key-shadow));
+}
+.topbar-right { display: flex; align-items: center; gap: 6px; }
+
+/* Tagesziel als Ring */
+.goal { display: flex; align-items: center; gap: 8px; padding: 4px 10px 4px 6px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 4px; }
+.goal[hidden] { display: none; }
+.goal-ring {
+  --p: 0;
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  background: conic-gradient(var(--accent) calc(var(--p) * 1%), var(--track) 0);
+  -webkit-mask: radial-gradient(circle, transparent 7px, #000 7.5px);
+          mask: radial-gradient(circle, transparent 7px, #000 7.5px);
+}
+.goal.done { color: var(--good); }
+.goal.done .goal-ring { background: var(--good); }
+
+/* ---------- Kennzahlen ---------- */
+.metrics {
+  display: flex;
+  align-items: flex-end;
+  gap: 34px;
+  padding: 0 4px;
+  flex-wrap: wrap;
+}
+.metric-hero { display: flex; align-items: baseline; gap: 8px; }
+.metric-hero .value {
+  font: 600 44px/1 Consolas, "Cascadia Mono", monospace;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  min-width: 2ch;
+}
+.metric-hero .label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); }
+.metric-side { margin-left: auto; display: flex; gap: 22px; padding-bottom: 4px; }
+.metric { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.metric .label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); }
+.metric .value { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text); }
+.focus-value { color: var(--focus) !important; font-family: Consolas, "Cascadia Mono", monospace; }
+@media (max-width: 760px) {
+  .metric-side { margin-left: 0; width: 100%; justify-content: space-between; }
+  .metric { align-items: flex-start; }
+}
+
+/* ---------- Übungsbereich ---------- */
+.practice { display: flex; flex-direction: column; }
+.practice-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 0 4px;
+}
+.lesson-info { font-size: 14px; color: var(--muted); font-weight: 500; }
+.controls { display: flex; gap: 4px; align-items: center; }
+.free-toggle { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; font-size: 13px; color: var(--muted); cursor: pointer; user-select: none; }
+.free-toggle:hover { color: var(--text); }
+.free-toggle input { margin: 0; accent-color: var(--accent); cursor: pointer; }
+.free-toggle[hidden] { display: none; }
+
+.text-area {
+  position: relative;
+  font-size: 28px;
+  line-height: 1.9;
+  padding: 22px 26px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border-soft);
+  min-height: 150px;
+  user-select: none;
+  font-weight: 500;
+  overflow-wrap: break-word;
+  transition: border-color 150ms ease;
+}
+[data-theme="oled"] .text-area { padding-left: 4px; padding-right: 4px; border-color: transparent; }
+/* Schriften (nur lokal installierte, keine Downloads). Cascadia Mono liegt Windows 11 bei. */
+[data-font="mono"] { font-family: "Cascadia Mono", "Cascadia Code", Consolas, "DejaVu Sans Mono", "Courier New", monospace; }
+[data-font="sans"] { font-family: system-ui, "Segoe UI", Roboto, sans-serif; letter-spacing: 0.5px; }
+[data-font="serif"] { font-family: Georgia, "Times New Roman", serif; letter-spacing: 0.3px; }
+
+.ch { position: relative; transition: color 80ms ease; }
+.ch.pending { color: var(--faint); }
+.ch.correct { color: var(--typed); }
+.ch.fixed { color: var(--warn); }                       /* richtig, aber erst nach Fehler */
+.ch.wrong { color: var(--bad); background: color-mix(in srgb, var(--bad) 16%, transparent); border-radius: 3px; }
+.ch.current { color: var(--current-text); }
+.ch.current.error { color: var(--bad); }
+.ch.focus-char { color: color-mix(in srgb, var(--focus) 30%, var(--faint)); }
+/* Leerzeichen: Zeilenumbruch erlaubt; Darstellung nach Einstellung */
+.ch.wordbreak { white-space: pre-wrap; }
+[data-ws="bullet"] .ch.wordbreak::after,
+[data-ws="bar"] .ch.wordbreak::after {
+  position: absolute; left: 0; right: 0; text-align: center;
+  color: var(--faint); opacity: 0.6; pointer-events: none;
+}
+[data-ws="bullet"] .ch.wordbreak::after { content: '·'; }
+[data-ws="bar"] .ch.wordbreak::after { content: '␣'; }
+.ch.wordbreak.wrong::after { color: var(--bad); opacity: 0.9; }
+
+/* Cursor: eigenes Element, das über dem aktuellen Zeichen liegt */
+.caret, .caret-here { --caret: var(--accent); }
+.caret { position: absolute; pointer-events: none; border-radius: 3px; box-sizing: border-box; }
+.caret.error { --caret: var(--bad); }
+[data-move="smooth"] .caret { transition: left 90ms ease-out, top 90ms ease-out, width 90ms ease-out; }
+.caret.no-anim { transition: none !important; }
+[data-caret="block"] .caret, [data-caret="block"] .caret-here { background: color-mix(in srgb, var(--caret) 35%, transparent); }
+[data-caret="box"] .caret, [data-caret="box"] .caret-here { border: 2px solid var(--caret); }
+[data-caret="line"] .caret, [data-caret="line"] .caret-here { border-left: 2px solid var(--caret); border-radius: 0; }
+[data-caret="underline"] .caret, [data-caret="underline"] .caret-here { border-bottom: 3px solid var(--caret); border-radius: 0; }
+.caret { animation: blink 1.1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0.55; } }
+
+.hidden-input {
+  position: absolute;
+  opacity: 0;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+}
+.hint { margin: 10px 4px 0; font-size: 12px; color: var(--muted); }
+
+/* ---------- Ergebniskarte nach einer Lektion ---------- */
+.result {
+  display: flex;
+  align-items: center;
+  gap: 8px 26px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  padding: 12px 18px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  animation: rise 260ms ease-out;
+}
+.result[hidden] { display: none; }
+.result.unlock { border-color: color-mix(in srgb, var(--accent) 60%, var(--border)); }
+.result.fade { opacity: 0; transform: translateY(-4px); transition: opacity 250ms ease, transform 250ms ease; }
+.result-title { font-weight: 600; font-size: 15px; margin-right: auto; display: flex; align-items: center; gap: 10px; }
+.result-title .new-key {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 30px; height: 30px; padding: 0 6px;
+  border-radius: 7px; font: 700 16px Consolas, "Cascadia Mono", monospace;
+  color: var(--key-current-text); background: var(--key-current-bg);
+  border: 1px solid var(--accent);
+}
+.result-item { display: flex; flex-direction: column; gap: 1px; }
+.result-item .rv { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.result-item .rl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+.delta { font-size: 12px; font-weight: 500; margin-left: 4px; }
+.delta.up { color: var(--good); }
+.delta.down { color: var(--bad); }
+.delta.same { color: var(--muted); }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* Meldung unten (z. B. neuer Buchstabe) */
+.toast {
+  position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%);
+  padding: 10px 18px; border-radius: 999px;
+  background: var(--surface-2); color: var(--text);
+  border: 1px solid var(--accent);
+  font-size: 14px; font-weight: 500;
+  box-shadow: 0 8px 30px rgb(0 0 0 / 0.35);
+  animation: rise 260ms ease-out;
+  z-index: 10;
+}
+.toast[hidden] { display: none; }
+
+/* ---------- Hinweise ---------- */
+.store-banner { padding: 10px 14px; border-radius: 10px; border: 1px solid var(--warn); background: color-mix(in srgb, var(--warn) 12%, transparent); color: var(--warn); font-size: 14px; }
+.store-banner[hidden] { display: none; }
+.store-banner.ok { border-color: var(--good); background: color-mix(in srgb, var(--good) 12%, transparent); color: var(--good); }
+.store-import { display: inline-block; margin-left: 8px; padding: 5px 10px; border-radius: 8px; text-decoration: none; font-size: 13px; }
+.quit-msg { max-width: 560px; margin: 80px auto; text-align: center; font-size: 18px; color: var(--muted); }
+#btn-quit[hidden] { display: none; }
+
+/* ---------- Einstellungen ---------- */
+.settings-screen { display: none; }
+body.settings-open .settings-screen { display: block; }
+body.settings-open .practice-only { display: none; }
+.settings-screen {
+  background: var(--surface);
+  border: 1px solid var(--border-soft);
+  border-radius: 14px;
+  padding: 18px 20px;
+}
+.set-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; }
+.set-head h2 { margin: 0; font-size: 18px; }
+.set-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+.set-tab { background: transparent; border-color: transparent; color: var(--muted); }
+.set-tab.active, .seg.active { border-color: var(--accent) !important; color: var(--accent) !important; background: color-mix(in srgb, var(--accent) 12%, transparent) !important; }
+.set-body { display: flex; flex-direction: column; gap: 14px; }
+.set-segments { display: flex; flex-wrap: wrap; gap: 6px; }
+.set-group { border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px 12px; margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.set-group legend { padding: 0 6px; color: var(--muted); font-size: 13px; font-weight: 600; }
+.set-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0; font-size: 14px; }
+.set-check { align-items: flex-start; cursor: pointer; }
+.set-check input { margin-top: 3px; width: 16px; height: 16px; accent-color: var(--accent); }
+.set-check > span { display: flex; flex-direction: column; gap: 2px; }
+.set-label { min-width: 0; }
+.set-slider .set-label, .set-select .set-label { min-width: 240px; }
+.set-slider input[type=range] { flex: 1; min-width: 140px; max-width: 360px; accent-color: var(--accent); }
+.set-value { min-width: 90px; font-variant-numeric: tabular-nums; color: var(--accent); font-weight: 600; }
+.set-sub { display: block; font-size: 12px; color: var(--muted); }
+.set-select .set-sub { flex-basis: 100%; }
+.set-select select {
+  background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+  border-radius: 8px; padding: 6px 8px; font-size: 13px;
+}
+.set-hint { margin: 0; font-size: 13px; color: var(--muted); }
+.set-textarea {
+  width: 100%; resize: vertical; font: 14px/1.5 "Cascadia Mono", Consolas, monospace;
+  background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 8px;
+}
+.set-preview { font-size: 18px; line-height: 1.7; color: var(--text); background: var(--surface-2); border-radius: 8px; padding: 10px 12px; }
+.set-caret-preview { min-height: 0; font-size: 22px; padding: 10px 12px; }
+.caret-here { border-radius: 3px; }
+.set-kb-preview { --key-w: 40px; }
+.set-group > button { align-self: flex-start; }
+.set-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+@media (max-width: 760px) {
+  .set-slider .set-label, .set-select .set-label { min-width: 100%; }
+}
+
+/* Theme-Auswahl: Karten mit kleiner Vorschau, jede in ihren eigenen Farben */
+.theme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.theme-card {
+  display: flex; flex-direction: column; gap: 8px; align-items: stretch; text-align: left;
+  padding: 10px; border-radius: 10px;
+  background: var(--bg); border: 2px solid var(--border); color: var(--text);
+}
+.theme-card:hover { border-color: var(--accent); color: var(--text); }
+.theme-card.active { border-color: var(--accent); }
+.theme-card .tc-sample {
+  font: 500 15px "Cascadia Mono", Consolas, monospace;
+  padding: 8px 10px; border-radius: 6px; background: var(--surface); border: 1px solid var(--border-soft);
+  white-space: nowrap; overflow: hidden;
+}
+.tc-sample .t1 { color: var(--typed); }
+.tc-sample .t2 { color: var(--current-text); border-bottom: 2px solid var(--accent); }
+.tc-sample .t3 { color: var(--faint); }
+.theme-card .tc-name { font-size: 13px; font-weight: 600; }
+.theme-card .tc-sub { font-size: 11px; color: var(--muted); }
+
+/* ---------- Tastatur ---------- */
+.keyboard-wrap { overflow-x: auto; padding: 6px 0 2px; }
+.keyboard {
+  --key-w: 46px;
+  --key-gap: 6px;
+  --key-step: calc(var(--key-w) + var(--key-gap));
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--key-gap);
+  width: max-content;
+  margin: 0 auto;
+}
+.kb-row { display: flex; gap: var(--key-gap); }
+.kb-key {
+  position: relative;
+  width: var(--key-w);
+  height: var(--key-w);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--key-bg);
+  color: var(--key-text);
+  border: 1px solid var(--key-border);
+  border-bottom: var(--key-depth) solid var(--key-shadow);
+  border-radius: 7px;
+  font: 600 17px "Cascadia Mono", Consolas, monospace;
+  user-select: none;
+  transition: transform 60ms ease, background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+.kb-key.locked { background: var(--key-locked-bg); color: var(--key-locked-text); border-color: var(--key-locked-border); }
+.kb-key.inactive { background: transparent; color: var(--key-inactive-text); border-color: var(--key-inactive-border); border-bottom-width: 1px; }
+.kb-key.home::after {
+  content: '';
+  position: absolute;
+  bottom: 6px;
+  width: 12px;
+  height: 2px;
+  border-radius: 1px;
+  background: currentColor;
+  opacity: 0.6;
+}
+.kb-key.kb-space {
+  width: calc(6 * var(--key-step) - var(--key-gap));
+  font: 500 12px system-ui, "Segoe UI", sans-serif;
+}
+
+/* Fingerzonen-Farben (Einstellung „Farbige Tasten“) */
+.kb-key[data-zone="lp"], .kb-key[data-zone="rp"] { --zone: #e879f9; }
+.kb-key[data-zone="lr"], .kb-key[data-zone="rr"] { --zone: #60a5fa; }
+.kb-key[data-zone="lm"], .kb-key[data-zone="rm"] { --zone: #34d399; }
+.kb-key[data-zone="li"] { --zone: #fbbf24; }
+.kb-key[data-zone="ri"] { --zone: #fb923c; }
+.kb-key[data-zone="th"] { --zone: #94a3b8; }
+.keyboard[data-colors="zones"] .kb-key[data-zone]:not(.locked):not(.inactive) {
+  background: color-mix(in srgb, var(--zone) var(--zone-mix), var(--key-bg));
+  border-color: color-mix(in srgb, var(--zone) 40%, var(--key-border));
+}
+.keyboard[data-colors="zones"] .kb-key.locked[data-zone] { background: color-mix(in srgb, var(--zone) 6%, var(--key-locked-bg)); }
+
+/* Lernstand: Farbton von rot (0) über gelb bis grün (120) */
+.kb-key.rated {
+  background: hsl(var(--conf-hue) var(--conf-bg));
+  border-color: hsl(var(--conf-hue) var(--conf-border));
+  color: hsl(var(--conf-hue) var(--conf-text));
+}
+
+/* OLED: keine Füllungen, Zonen nur als dünne Linie unten, Lernstand nur als Umriss */
+[data-theme="oled"] .keyboard[data-colors="zones"] .kb-key[data-zone]:not(.locked):not(.inactive) {
+  background: transparent;
+  border-color: var(--key-border);
+  border-bottom: 2px solid color-mix(in srgb, var(--zone) 60%, transparent);
+}
+[data-theme="oled"] .keyboard[data-colors="zones"] .kb-key.locked[data-zone] { background: transparent; }
+[data-theme="oled"] .kb-key.rated { background: transparent; }
+
+/* Fokus, nächste Taste, Tastendruck */
+.kb-key.focus { outline: 2px dashed var(--focus); outline-offset: 2px; }
+[data-theme="oled"] .kb-key.focus { outline-width: 1px; }
+.keyboard .kb-key.current {
+  background: var(--key-current-bg) !important;
+  border-color: var(--accent) !important;
+  color: var(--key-current-text) !important;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+[data-theme="oled"] .keyboard .kb-key.current { border-width: 2px !important; box-shadow: none; }
+[data-theme="hell"] .keyboard .kb-key.current { box-shadow: none; }
+.kb-key.pressed { transform: translateY(2px); }
+.kb-key.flash-ok { background: color-mix(in srgb, var(--good) 30%, var(--key-bg)) !important; border-color: var(--good) !important; color: var(--good) !important; }
+.kb-key.flash-bad { background: color-mix(in srgb, var(--bad) 30%, var(--key-bg)) !important; border-color: var(--bad) !important; color: var(--bad) !important; animation: shake 0.25s; }
+[data-theme="oled"] .kb-key.flash-ok, [data-theme="oled"] .kb-key.flash-bad { background: transparent !important; }
+.keyboard.shift::before { content: '⇧ Umschalttaste'; position: absolute; top: -16px; left: 0; font-size: 11px; color: var(--accent); }
+
+/* Gerade freigeschaltete Taste leuchtet ein paarmal auf */
+.kb-key.just-unlocked { animation: unlock-glow 1.2s ease-in-out 3; border-color: var(--accent) !important; }
+@keyframes unlock-glow {
+  0%, 100% { box-shadow: 0 0 0 0 transparent; }
+  50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 35%, transparent), 0 0 18px color-mix(in srgb, var(--accent) 55%, transparent); }
+}
+@keyframes shake {
+  0%,100% { transform: translateX(0); }
+  25% { transform: translateX(-3px); }
+  75% { transform: translateX(3px); }
+}
+@media (max-width: 760px) {
+  .keyboard { --key-w: 30px; --key-gap: 4px; }
+  .kb-key { font-size: 14px; }
+}
+
+/* ---------- Statistik-Bereiche ---------- */
+.stats {
+  border-top: 1px solid var(--border-soft);
+  padding: 18px 4px 0;
+}
+.stats h2 { font-size: 13px; margin: 0 0 14px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; display: flex; align-items: baseline; gap: 10px; }
+.stats h2 .h-sub { text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 12px; }
+
+/* Verlauf (Tempo je Lektion) */
+.history { position: relative; height: 150px; }
+.history svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.history .h-line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.history .h-area { fill: color-mix(in srgb, var(--accent) 10%, transparent); stroke: none; }
+[data-theme="oled"] .history .h-area { fill: none; }
+.history .h-target { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; opacity: 0.7; }
+.history .h-grid { stroke: var(--border-soft); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.history .h-cross { stroke: var(--muted); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.h-dot { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--bg); pointer-events: none; }
+.h-label { position: absolute; font-size: 11px; color: var(--muted); pointer-events: none; font-variant-numeric: tabular-nums; }
+.h-tip {
+  position: absolute; transform: translate(-50%, calc(-100% - 12px));
+  padding: 6px 10px; border-radius: 8px; white-space: nowrap; pointer-events: none;
+  background: var(--surface-2); border: 1px solid var(--border); font-size: 12px; color: var(--text);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.25); z-index: 2;
+}
+.h-tip b { font-variant-numeric: tabular-nums; }
+.h-tip span { color: var(--muted); }
+.h-empty { height: 100%; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 13px; border: 1px dashed var(--border); border-radius: 10px; }
+
+/* Heatmap-Tastatur in der Tastenübersicht */
+.kb-heat { --key-w: 34px; --key-gap: 4px; }
+.kb-heat .kb-key { font-size: 13px; border-bottom-width: 1px; }
+.kb-heat .kb-key.kb-space { font-size: 11px; }
+.kb-heat .kb-key.home::after { bottom: 4px; width: 9px; }
+
+/* Einklappbarer Abschnitt (Überschrift ist der Schalter) */
+.fold > summary { cursor: pointer; color: var(--muted); width: fit-content; }
+.fold > summary h2 { display: inline-flex; margin: 0; }
+.fold > summary:hover h2 { color: var(--text); }
+.fold[open] > summary { margin-bottom: 14px; }
+
+.key-details { margin-top: 14px; }
+.key-details summary { cursor: pointer; font-size: 13px; color: var(--muted); padding: 4px 0; }
+.key-details summary:hover { color: var(--text); }
+.key-details[open] summary { margin-bottom: 10px; }
+.key-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 8px;
+}
+.key-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 4px;
+  background: var(--surface);
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+}
+.key-stat.rated { border-color: hsl(var(--conf-hue) var(--conf-border)); }
+.key-stat.locked { opacity: 0.4; }
+.key-stat.focus { outline: 2px dashed var(--focus); outline-offset: 1px; }
+.key-stat-char { font: 700 20px "Cascadia Mono", Consolas, monospace; }
+.key-stat.rated .key-stat-char { color: hsl(var(--conf-hue) var(--conf-text)); }
+.key-stat-info { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.legend { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 10px; margin: 14px 0 0; font-size: 12px; color: var(--muted); }
+.legend-swatch { width: 14px; height: 14px; border-radius: 4px; background: hsl(var(--conf-hue) var(--conf-bg)); border: 1px solid hsl(var(--conf-hue) var(--conf-border)); }
+[data-theme="oled"] .legend-swatch { background: transparent; }
+.legend-focus { padding: 0 5px; outline: 2px dashed var(--focus); border-radius: 4px; color: var(--text); }
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px 10px;
+}
+@media (max-width: 560px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } }
+.stat-card { padding: 2px 0; }
+.stat-value { display: block; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.stat-label { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
+.streaks { display: flex; gap: 10px; margin: 18px 0 0; flex-wrap: wrap; }
+.streak {
+  flex: 1;
+  min-width: 160px;
+  display: flex; align-items: baseline; gap: 8px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border-soft);
+}
+.streak-num { font-size: 18px; font-weight: 600; color: var(--warn); font-variant-numeric: tabular-nums; }
+.streak-label { font-size: 12px; color: var(--muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
