@@ -251,7 +251,8 @@ const SettingsUI = (function () {
     return [
       fieldset('Design', themePicker()),
       fieldset('Oberfläche',
-        select('ui.speedUnit', 'Tempo messen in:', Object.entries(SET.SPEED_UNITS).map(([k, u]) => [k, `${u.name} (${u.label})`]), 'Ein Wort = 5 Anschläge.')),
+        select('ui.speedUnit', 'Tempo messen in:', Object.entries(SET.SPEED_UNITS).map(([k, u]) => [k, `${u.name} (${u.label})`]), 'Ein Wort = 5 Anschläge.'),
+        checkbox('ui.confetti', 'Konfetti beim Tagesziel', 'Ein kurzer, bunter Effekt, der über das Fenster fällt, wenn das Tagesziel auf 100 % kommt. Pro Tag einmal.')),
       fieldset('Daten',
         hint('Löscht freigeschaltete Buchstaben, Tastenwerte und Verlauf sofort (nicht erst mit „Fertig“). Die Einstellungen bleiben erhalten.'),
         resetBtn)

@@ -42,6 +42,7 @@ window.TIPPTAINER_STORE.ready.then(function () {
 
   const LESSON_NO_KEY = 'tipptrainer.lessonNo';
   const CUSTOM_POS_KEY = 'tipptrainer.customPos';
+  const CONFETTI_TAG_KEY = 'tipptrainer.confettiTag';
   const ALL_KEYS = KB.QWERTZ_ROWS.flat();
   const TYPE_NAMES = { guided: 'Geführt', wordlist: 'Häufige Wörter', custom: 'Eigener Text', numbers: 'Zahlen' };
 
@@ -172,6 +173,14 @@ window.TIPPTAINER_STORE.ready.then(function () {
     goalText.textContent = pct >= 100 ? `Tagesziel erreicht ✓` : `${pct} %`;
     dailyGoal.title = `Tagesziel: ${mins.toFixed(1)} von ${goal} Minuten (${pct} %)`;
     dailyGoal.classList.toggle('done', pct >= 100);
+    // Konfetti: einmal pro Tag, wenn das Ziel auf 100 % kommt und der Schalter an ist
+    if (pct >= 100 && settings['ui.confetti']) {
+      const heute = new Date().toISOString().slice(0, 10);
+      if (lsGet(CONFETTI_TAG_KEY, '') !== heute) {
+        lsSet(CONFETTI_TAG_KEY, heute);
+        window.TIPPTAINER_CONFETTI.fire();
+      }
+    }
   }
 
   function updateHint() {

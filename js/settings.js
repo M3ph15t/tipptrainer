@@ -46,6 +46,7 @@ const SETTINGS_DEFS = {
   'ui.historyOpen':              { type: 'bool', def: true },                            // Abschnitt „Verlauf“ aufgeklappt
   'ui.keysOpen':                 { type: 'bool', def: true },                            // Abschnitt „Tasten“ aufgeklappt
   'ui.statsOpen':                { type: 'bool', def: true },                            // Abschnitt „Statistik“ aufgeklappt
+  'ui.confetti':                 { type: 'bool', def: true },                            // Konfetti, wenn das Tagesziel erreicht wird
   'ui.theme':                    { type: 'enum', def: 'dunkel', values: ['dunkel', 'oled', 'nacht', 'ruhig', 'hell'] }
 };
 
