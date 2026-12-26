@@ -235,12 +235,14 @@ button.danger:hover { color: var(--bad); border-color: var(--bad); background: c
 
 /* ---------- Kopf ---------- */
 .topbar {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  justify-content: space-between;
   gap: 12px;
-  flex-wrap: wrap;
 }
+.topbar .brand { justify-self: start; }
+.topbar .goal { justify-self: center; }
+.topbar .topbar-right { justify-self: end; }
 .brand { display: flex; align-items: center; gap: 10px; }
 .brand h1 { font-size: 19px; margin: 0; font-weight: 600; letter-spacing: 0.3px; }
 .brand-key {
@@ -256,7 +258,7 @@ button.danger:hover { color: var(--bad); border-color: var(--bad); background: c
 .topbar-right { display: flex; align-items: center; gap: 6px; }
 
 /* Tagesziel als Ring */
-.goal { display: flex; align-items: center; gap: 8px; padding: 4px 10px 4px 6px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 4px; }
+.goal { display: flex; align-items: center; gap: 8px; padding: 4px 10px 4px 6px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .goal[hidden] { display: none; }
 .goal-ring {
   --p: 0;
@@ -291,6 +293,10 @@ button.danger:hover { color: var(--bad); border-color: var(--bad); background: c
 .metric .value { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text); }
 .focus-value { color: var(--focus) !important; font-family: Consolas, "Cascadia Mono", monospace; }
 @media (max-width: 760px) {
+  .topbar { grid-template-columns: 1fr auto; grid-template-areas: "brand right" "goal goal"; }
+  .topbar .brand { grid-area: brand; }
+  .topbar .goal { grid-area: goal; justify-self: center; }
+  .topbar .topbar-right { grid-area: right; }
   .metric-side { margin-left: 0; width: 100%; justify-content: space-between; }
   .metric { align-items: flex-start; }
 }
