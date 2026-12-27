@@ -5,7 +5,6 @@
 const Engine = (function () {
   const DATA = window.TIPPTAINER_DATA;
   const STATS = window.TIPPTAINER_STATS;
-  const TRACKED = new Set(DATA.UNLOCK_ORDER);   // nur Buchstaben bekommen Tastenwerte
 
   // ---------------------------------------------------------------------------
   // Hilfen
@@ -45,7 +44,7 @@ const Engine = (function () {
   const PUNCT = ['.', ',', ',', '?', '!', ':', ';'];
   function mangled(nextWord, settings) {
     const pCap = settings['lesson.capitals'], pPunct = settings['lesson.punctuators'];
-    const nouns = settings['lesson.nounsCapitalized'] && window.TIPPTAINER_NOUNS;
+    const nouns = DATA.langOf(settings) === 'de' && settings['lesson.nounsCapitalized'] && window.TIPPTAINER_NOUNS;
     return (words) => {
       let w = nextWord(words);
       if (!w) return w;
@@ -58,22 +57,23 @@ const Engine = (function () {
   // ---------------------------------------------------------------------------
   // Erzeugte Wörter (nur für „Natürliche Wörter bevorzugen“ = aus oder wenn es mit
   // den freigeschalteten Buchstaben zu wenige echte Wörter gibt). Trigramm-Modell
-  // aus der deutschen Wortliste; '^' = Wortanfang, '$' = Wortende.
+  // aus der Wortliste der Übungssprache; '^' = Wortanfang, '$' = Wortende.
   // ---------------------------------------------------------------------------
-  let MODEL = null;
-  function model() {
-    if (MODEL) return MODEL;
+  const MODELS = new Map();   // Wortliste → Modell
+  function model(wordList) {
+    if (MODELS.has(wordList)) return MODELS.get(wordList);
     const tri = new Map(), bi = new Map();
     const add = (map, key, ch) => {
       let m = map.get(key);
       if (!m) { m = new Map(); map.set(key, m); }
       m.set(ch, (m.get(ch) || 0) + 1);
     };
-    for (const w of DATA.ALL_WORDS) {
+    for (const w of wordList) {
       const s = ['^', '^', ...w, '$'];
       for (let i = 2; i < s.length; i++) { add(tri, s[i - 2] + s[i - 1], s[i]); add(bi, s[i - 1], s[i]); }
     }
-    return (MODEL = { tri, bi });
+    MODELS.set(wordList, { tri, bi });
+    return MODELS.get(wordList);
   }
 
   function pickWeighted(entries) {
@@ -85,8 +85,8 @@ const Engine = (function () {
     return entries[entries.length - 1][0];
   }
 
-  function pseudoWord(allowed, focus) {
-    const MIN = 3, MAX = 8, M = model();
+  function pseudoWord(allowed, focus, wordList) {
+    const MIN = 3, MAX = 8, M = model(wordList);
     for (let attempt = 0; attempt < 30; attempt++) {
       let p2 = '^', p1 = '^', word = '';
       while (true) {
@@ -117,47 +117,55 @@ const Engine = (function () {
   // ---------------------------------------------------------------------------
   function targetCpm(settings) { return settings['lesson.targetSpeed']; }
 
+  // Freigeschaltete Buchstaben, die es auf der gewählten Belegung gibt
+  function activeChars(stats, settings) {
+    const set = new Set(DATA.unlockOrder(settings));
+    return stats.unlockedChars.filter(c => set.has(c));
+  }
+
   // Fokus = schwächste freigeschaltete Taste; bei Gleichstand die zuletzt freigeschaltete.
   // Sind alle Buchstaben frei und im Ziel, wechselt der Fokus zufällig unter den 5 langsamsten Tasten
   // (sonst bliebe er wegen des Gleichstands dauerhaft auf dem zuletzt freigeschalteten Buchstaben).
   function focusChar(stats, settings) {
     let best = null, bestConf = Infinity;
-    for (const ch of stats.unlockedChars) {
+    const active = activeChars(stats, settings);
+    for (const ch of active) {
       const c = STATS.keyConfidence(stats, ch, targetCpm(settings));
       if (c <= bestConf) { best = ch; bestConf = c; }
     }
-    if (bestConf >= 1 && allUnlocked(stats)) {
-      const slow = stats.unlockedChars.slice().sort((a, b) => STATS.keyCpm(stats.keys[a]) - STATS.keyCpm(stats.keys[b]));
+    if (bestConf >= 1 && allUnlocked(stats, settings)) {
+      const slow = active.slice().sort((a, b) => STATS.keyCpm(stats.keys[a]) - STATS.keyCpm(stats.keys[b]));
       return pickAny(slow.slice(0, 5));
     }
     return best;
   }
 
-  function allUnlocked(stats) {
+  function allUnlocked(stats, settings) {
     const set = new Set(stats.unlockedChars);
-    return DATA.UNLOCK_ORDER.every(c => set.has(c));
+    return DATA.unlockOrder(settings).every(c => set.has(c));
   }
 
   // Wie bei keybr: Standard = neuer Buchstabe, sobald der zuletzt freigeschaltete das Ziel
   // erreicht; „Alte Tasten mitprüfen“ = erst, wenn ALLE freigeschalteten Tasten im Ziel sind.
   function nextCharsToUnlock(stats, settings) {
     const t = targetCpm(settings);
-    const keys = settings['lesson.guided.recoverKeys'] ? stats.unlockedChars : stats.unlockedChars.slice(-1);
+    const active = activeChars(stats, settings);
+    const keys = settings['lesson.guided.recoverKeys'] ? active : active.slice(-1);
     if (keys.length === 0 || !keys.every(ch => STATS.keyConfidence(stats, ch, t) >= 1)) return [];
     const unlocked = new Set(stats.unlockedChars);
-    const next = DATA.unlockOrder(settings['lesson.guided.keyboardOrder']).find(c => !unlocked.has(c));
+    const next = DATA.unlockOrder(settings, settings['lesson.guided.keyboardOrder']).find(c => !unlocked.has(c));
     return next ? [next] : [];
   }
 
   // Anzahl Buchstaben, die mindestens frei sein müssen (Start + „Mehr Buchstaben freischalten“).
   function minUnlocked(settings) {
-    const total = DATA.UNLOCK_ORDER.length, start = DATA.START_UNLOCK_COUNT;
+    const total = DATA.unlockOrder(settings).length, start = DATA.START_UNLOCK_COUNT;
     return start + Math.round(settings['lesson.guided.alphabetSize'] * (total - start));
   }
 
   // Sicherstellen, dass die ersten N Buchstaben der gewählten Reihenfolge frei sind.
   function ensureUnlocked(stats, settings) {
-    const order = DATA.unlockOrder(settings['lesson.guided.keyboardOrder']);
+    const order = DATA.unlockOrder(settings, settings['lesson.guided.keyboardOrder']);
     let changed = false;
     for (const ch of order.slice(0, minUnlocked(settings))) {
       if (!stats.unlockedChars.includes(ch)) { stats.unlockedChars.push(ch); changed = true; }
@@ -171,17 +179,18 @@ const Engine = (function () {
   // Abwechslung, wenn alle Buchstaben frei sind: Wörter der letzten Lektionen (nur im Speicher,
   // gilt bis zum Neustart) und je Fokus-Buchstabe ein gemischter Stapel, der erst ganz durchläuft.
   const recentLessons = [];       // je Lektion ein Set der verwendeten Wörter
-  const focusBags = new Map();    // Fokus-Buchstabe → noch nicht verwendete Fokus-Wörter
+  const focusBags = new Map();    // Übungssprache, Belegung und Fokus-Buchstabe → noch nicht verwendete Fokus-Wörter
 
   function rotatingWords(stats, settings, cfg, focus, real) {
     const recent = new Set(recentLessons.flatMap(s => [...s]));
     const used = new Set();
     const fresh = (w) => !used.has(w) && !recent.has(w);
     const pickFlat = (list) => list[Math.floor(Math.pow(Math.random(), cfg.freqBiasAll) * list.length)];
+    const bagKey = [DATA.langOf(settings), DATA.layoutOf(settings), focus].join('|');
     const fromBag = () => {
-      let bag = focusBags.get(focus);
+      let bag = focusBags.get(bagKey);
       for (let tries = 0; tries < 2; tries++) {
-        if (!bag || bag.length === 0) { bag = shuffle(real.filter(w => w.includes(focus))); focusBags.set(focus, bag); }
+        if (!bag || bag.length === 0) { bag = shuffle(real.filter(w => w.includes(focus))); focusBags.set(bagKey, bag); }
         while (bag.length > 0) { const w = bag.pop(); if (!used.has(w)) return w; }
       }
       return null;
@@ -202,13 +211,13 @@ const Engine = (function () {
   }
 
   function guidedWords(stats, settings, cfg, focus) {
-    if (settings['lesson.guided.naturalWords'] && allUnlocked(stats)) {
-      const real = DATA.getLessonWords(stats.unlockedChars);
+    if (settings['lesson.guided.naturalWords'] && allUnlocked(stats, settings)) {
+      const real = DATA.getLessonWords(stats.unlockedChars, settings);
       if (real.length >= cfg.minRealWords) return rotatingWords(stats, settings, cfg, focus, real);
     }
-    const allowed = new Set(stats.unlockedChars);
+    const allowed = new Set(activeChars(stats, settings));
     const natural = settings['lesson.guided.naturalWords'];
-    const real = DATA.getLessonWords(stats.unlockedChars);
+    const real = DATA.getLessonWords(stats.unlockedChars, settings);
     const realFocus = focus ? real.filter(w => w.includes(focus)) : [];
     // Anteil echter Wörter: voll, wenn genug vorhanden; sonst anteilig mit erzeugten auffüllen.
     const realShare = !natural || real.length === 0 ? 0 : Math.min(1, real.length / cfg.minRealWords);
@@ -221,7 +230,7 @@ const Engine = (function () {
         w = pickFrequent(pool);
         for (let i = 0; i < 10 && used.has(w); i++) w = pickFrequent(pool);
       } else {
-        w = pseudoWord(allowed, wantFocus ? focus : null);
+        w = pseudoWord(allowed, wantFocus ? focus : null, DATA.allWords(settings));
       }
       used.add(w);
       return w;
@@ -230,7 +239,7 @@ const Engine = (function () {
   }
 
   function wordListWords(settings, cfg) {
-    let pool = DATA.ALL_WORDS.slice(0, settings['lesson.wordList.wordListSize']);
+    let pool = DATA.allWords(settings).slice(0, settings['lesson.wordList.wordListSize']);
     if (settings['lesson.wordList.longWordsOnly']) {
       const long = pool.filter(w => w.length >= 6);
       if (long.length > 0) pool = long;
@@ -241,7 +250,12 @@ const Engine = (function () {
   // Eigenen Text aufbereiten (Satzzeichen entfernen, klein schreiben).
   function customTextWords(settings) {
     let t = settings['lesson.customText.content'] || '';
-    if (settings['lesson.customText.lettersOnly']) t = t.replace(/[^\p{L}\s]/gu, ' ');
+    if (settings['lesson.customText.lettersOnly']) {
+      // Englisch: Apostroph im Wort bleibt (don't), in der Form, die auf der Tastatur liegt
+      t = DATA.langOf(settings) === 'en'
+        ? t.replace(/(?<=\p{L})['’](?=\p{L})/gu, "'").replace(/(?<!\p{L})'|'(?!\p{L})|[^\p{L}\s']/gu, ' ')
+        : t.replace(/[^\p{L}\s]/gu, ' ');
+    }
     if (settings['lesson.customText.lowercase']) t = t.toLowerCase();
     return t.split(/\s+/).filter(Boolean);
   }
@@ -249,7 +263,7 @@ const Engine = (function () {
   // Eigener Text: der Reihe nach (ab Position pos) oder gemischt.
   function customWords(settings, cfg, pos) {
     const all = customTextWords(settings);
-    if (all.length === 0) return { words: ['bitte', 'eigenen', 'text', 'eingeben'], nextPos: 0 };
+    if (all.length === 0) return { words: T('bitte eigenen text eingeben').split(' '), nextPos: 0 };
     const target = lessonLength(settings, cfg);
     const repeat = settings['lesson.repeatWords'];
     if (settings['lesson.customText.randomize']) {
@@ -294,19 +308,19 @@ const Engine = (function () {
     if (type === 'wordlist') words = wordListWords(settings, cfg);
     else if (type === 'custom') { const r = customWords(settings, cfg, opts.customPos || 0); words = r.words; nextCustomPos = r.nextPos; }
     else if (type === 'numbers') words = numberWords(settings, cfg);
-    else if (settings['lesson.guided.freeWriting']) words = rotatingWords(stats, settings, cfg, null, DATA.ALL_WORDS);   // Freies Schreiben: kein Fokus
+    else if (settings['lesson.guided.freeWriting']) words = rotatingWords(stats, settings, cfg, null, DATA.allWords(settings));   // Freies Schreiben: kein Fokus
     else { focus = focusChar(stats, settings); words = guidedWords(stats, settings, cfg, focus); }
     if (words.length === 0) words = ['text'];
-    return lessonState(type, words, focus, nextCustomPos, cfg);
+    return lessonState(type, words, focus, nextCustomPos, cfg, DATA.alphabet(DATA.langOf(settings)));
   }
 
   // Dieselbe Lektion (gleicher Text, gleicher Fokus) von vorn – für die Esc-Taste.
   // Der abgebrochene Versuch wird nicht gewertet.
   function restartLesson(old) {
-    return lessonState(old.type, old.words, old.focus, old.nextCustomPos, old.config);
+    return lessonState(old.type, old.words, old.focus, old.nextCustomPos, old.config, old.tracked);
   }
 
-  function lessonState(type, words, focus, nextCustomPos, cfg) {
+  function lessonState(type, words, focus, nextCustomPos, cfg, tracked) {
     const text = words.join(' ');
     const chars = [...text];
     return {
@@ -316,6 +330,7 @@ const Engine = (function () {
       currentRun: 0, maxRun: 0,
       startedAt: null, finished: false, endTime: null,
       config: cfg,
+      tracked,   // Buchstaben der Übungssprache: nur sie bekommen Tastenwerte
       lastKeyWasError: false,
       lastCorrectAt: null, currentHadError: false,
       keys: { samples: [], hits: {}, misses: {} }
@@ -325,9 +340,9 @@ const Engine = (function () {
   // ---------------------------------------------------------------------------
   // Tippen
   // ---------------------------------------------------------------------------
-  function trackKey(ch) {
+  function trackKey(state, ch) {
     const c = ch.toLowerCase();
-    return TRACKED.has(c) ? c : null;
+    return state.tracked.includes(c) ? c : null;
   }
 
   function expectedChar(state) {
@@ -335,7 +350,7 @@ const Engine = (function () {
   }
 
   function countMiss(state, ch) {
-    const k = trackKey(ch);
+    const k = trackKey(state, ch);
     if (k) state.keys.misses[k] = (state.keys.misses[k] || 0) + 1;
   }
 
@@ -345,7 +360,7 @@ const Engine = (function () {
     state.correct++;
     state.currentRun++;
     state.maxRun = Math.max(state.maxRun, state.currentRun);
-    const k = trackKey(exp);
+    const k = trackKey(state, exp);
     if (k && !state.currentHadError) {
       state.keys.hits[k] = (state.keys.hits[k] || 0) + 1;
       const gap = state.lastCorrectAt === null ? null : now - state.lastCorrectAt;
@@ -457,7 +472,7 @@ const Engine = (function () {
   return {
     newLesson, restartLesson, typeChar, backspace,
     cpm, wpm, accuracy, timeSpentMinutes: elapsedMinutes, score,
-    focusChar, nextCharsToUnlock, ensureUnlocked, minUnlocked,
+    activeChars, focusChar, nextCharsToUnlock, ensureUnlocked, minUnlocked,
     expectedChar, customTextWords
   };
 })();

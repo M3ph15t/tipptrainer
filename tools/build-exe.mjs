@@ -8,6 +8,11 @@ import { copyFileSync, existsSync, mkdirSync, openSync, readSync, writeSync, clo
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+// Meldungen in der Windows-Sprache; --sprache de|en erzwingt eine
+const wahl = process.argv[process.argv.indexOf('--sprache') + 1];
+const deutsch = process.argv.includes('--sprache') ? wahl === 'de' : /^de\b/i.test(Intl.DateTimeFormat().resolvedOptions().locale);
+const T = (de, en) => (deutsch ? de : en);
+
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const dist = join(root, 'dist');
 const basis = join(dist, 'basis.exe');
@@ -28,7 +33,7 @@ for (const f of [join(root, 'index.html'), ...['js', 'css', 'assets'].flatMap(o 
 }
 for (const name of ['Fenster.exe', 'Microsoft.Web.WebView2.Core.dll', 'Microsoft.Web.WebView2.WinForms.dll', 'WebView2Loader.dll']) {
   const f = join(fensterBin, name);
-  if (!existsSync(f)) throw new Error('Fensterdatei fehlt: ' + f + ' – zuerst tools\\fenster\\bauen.ps1 ausführen');
+  if (!existsSync(f)) throw new Error(T(`Fensterdatei fehlt: ${f} – zuerst tools\\fenster\\bauen.ps1 ausführen`, `Window file missing: ${f} – run tools\\fenster\\bauen.ps1 first`));
   assets['fenster/' + name] = f;
 }
 
@@ -43,13 +48,13 @@ copyFileSync(process.execPath, basis);
   readSync(fd, b, 0, 4, 0x3c);
   const sub = b.readUInt32LE(0) + 4 + 20 + 68;   // PE-Kopf + COFF-Kopf + Abstand zum Feld „Subsystem“
   readSync(fd, b, 0, 2, sub);
-  if (b.readUInt16LE(0) !== 3) throw new Error('Unerwartetes Subsystem: ' + b.readUInt16LE(0));
+  if (b.readUInt16LE(0) !== 3) throw new Error(T('Unerwartetes Subsystem: ', 'Unexpected subsystem: ') + b.readUInt16LE(0));
   b.writeUInt16LE(2, 0);
   writeSync(fd, b, 0, 2, sub);
   closeSync(fd);
 }
 execFileSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', join(root, 'tools', 'icon-setzen.ps1'),
-  '-Exe', basis, '-Ico', join(root, 'tools', 'tipptrainer.ico')], { stdio: 'inherit' });
+  '-Exe', basis, '-Ico', join(root, 'tools', 'tipptrainer.ico'), '-Sprache', T('de', 'en')], { stdio: 'inherit' });
 
 // 2. Skript und Dateien einbetten – alle Pfade relativ zum Projektordner, damit kein
 //    absoluter Pfad des Bau-Rechners in der exe landet (Node speichert den Pfad von „main“).
@@ -65,4 +70,6 @@ writeFileSync(config, JSON.stringify({
 execFileSync(process.execPath, ['--build-sea', config], { stdio: 'inherit', cwd: root });
 for (const f of [basis, config]) rmSync(f, { force: true });
 
-console.log(`Fertig: ${ziel} (${(statSync(ziel).size / 1048576).toFixed(1)} MB, Node ${process.version}, ${Object.keys(assets).length} eingebettete Dateien)`);
+const mb = (statSync(ziel).size / 1048576).toFixed(1), anzahl = Object.keys(assets).length;
+console.log(T(`Fertig: ${ziel} (${mb} MB, Node ${process.version}, ${anzahl} eingebettete Dateien)`,
+  `Done: ${ziel} (${mb} MB, Node ${process.version}, ${anzahl} embedded files)`));

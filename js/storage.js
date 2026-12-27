@@ -1,5 +1,5 @@
 // Speicher: Fortschritt und Einstellungen liegen in der Datenbank des lokalen Servers
-// (tools/server.mjs → daten/tipptrainer.db), nicht im Browser.
+// (tools/server.cjs → daten/tipptrainer.db), nicht im Browser.
 // Die Seite arbeitet mit einer Kopie im Speicher; jede Änderung wird der Reihe nach
 // an den Server geschickt. Ohne Server (Datei direkt geöffnet) wird nichts gespeichert.
 
@@ -38,7 +38,7 @@ const Store = (function () {
         if (failed.delete(key) && failed.size === 0 && lastError) { lastError = null; notify(); }
       } catch (e) {
         failed.add(key);
-        lastError = 'Speichern fehlgeschlagen – läuft der Server noch?';
+        lastError = T('Speichern fehlgeschlagen – läuft der Server noch?');
         notify();
       }
     });

@@ -11,6 +11,7 @@ window.TIPPTAINER_STORE.ready.then(function () {
   const UI = window.TIPPTAINER_SETTINGS_UI;
   const CFG = DATA.LEARN_CONFIG;
   const STORE = window.TIPPTAINER_STORE;
+  const I18N = window.TIPPTAINER_I18N;
 
   const $ = (id) => document.getElementById(id);
 
@@ -40,18 +41,24 @@ window.TIPPTAINER_STORE.ready.then(function () {
   const typingHint = $('typing-hint');
   const settingsScreen = $('settings-screen');
 
-  const LESSON_NO_KEY = 'tipptrainer.lessonNo';
+  const lessonNoKey = () => lang() === 'en' ? 'tipptrainer.lessonNo.en' : 'tipptrainer.lessonNo';
   const CUSTOM_POS_KEY = 'tipptrainer.customPos';
   const CONFETTI_TAG_KEY = 'tipptrainer.confettiTag';
-  const ALL_KEYS = KB.QWERTZ_ROWS.flat();
-  const TYPE_NAMES = { guided: 'Geführt', wordlist: 'Häufige Wörter', custom: 'Eigener Text', numbers: 'Zahlen' };
+  const TYPE_NAMES = { guided: TK('Geführt'), wordlist: TK('Häufige Wörter'), custom: TK('Eigener Text'), numbers: TK('Zahlen') };
+  const LANG_NAMES = { de: TK('Deutsch'), en: TK('Englisch') };
 
   // ---- Zustand laden ----
-  let stats = STATS.loadStats() || STATS.defaultStats([]);
-  let settings = SET.loadSettings(stats);
+  // stats gehört immer zur eingestellten Übungssprache (settings['lesson.language'])
+  let settings = SET.loadSettings(STATS.loadStats('de'));
+  const lang = () => DATA.langOf(settings);
+  let stats = STATS.loadStats(lang()) || STATS.defaultStats([]);
+  const saveStats = () => STATS.saveStats(stats, lang());
+  // Lernstand einer Übungssprache: der laufende oder der gespeicherte der anderen Sprache
+  const statsFor = (l) => l === lang() ? stats : STATS.loadStats(l) || STATS.defaultStats([]);
+  I18N.anwenden(settings['ui.language']);
   SET.applyTheme(settings['ui.theme']);
   ENGINE.ensureUnlocked(stats, settings);
-  STATS.saveStats(stats);
+  saveStats();
   SET.saveSettings(settings);
 
   // Einklappbare Abschnitte (Verlauf, Tasten, Statistik): ein-/ausgeklappt merken
@@ -150,17 +157,17 @@ window.TIPPTAINER_STORE.ready.then(function () {
     metricScore.textContent = String(ENGINE.score(lesson));
     metricFocus.textContent = lesson.focus || '–';
     metricErrors.textContent = String(lesson.errors);
-    metricLetters.textContent = `${stats.unlockedChars.length}/${DATA.UNLOCK_ORDER.length}`;
+    metricLetters.textContent = `${ENGINE.activeChars(stats, settings).length}/${DATA.unlockOrder(settings).length}`;
   }
 
-  function currentLessonNumber() { return parseInt(lsGet(LESSON_NO_KEY, '1'), 10) || 1; }
-  function bumpLessonNumber() { lsSet(LESSON_NO_KEY, currentLessonNumber() + 1); }
+  function currentLessonNumber() { return parseInt(lsGet(lessonNoKey(), '1'), 10) || 1; }
+  function bumpLessonNumber() { lsSet(lessonNoKey(), currentLessonNumber() + 1); }
 
   function lessonLabel() {
-    const n = `Lektion ${currentLessonNumber()}`;
-    if (isGuided() && settings['lesson.guided.freeWriting']) return `${n} · Freies Schreiben`;
-    if (isGuided()) return `${n} · Fokus: ${lesson && lesson.focus ? lesson.focus : '–'}`;
-    return `${n} · ${TYPE_NAMES[settings['lesson.type']]}`;
+    const n = T('Lektion {0}', currentLessonNumber());
+    if (isGuided() && settings['lesson.guided.freeWriting']) return `${n} · ${T('Freies Schreiben')}`;
+    if (isGuided()) return `${n} · ${T('Fokus: {0}', lesson && lesson.focus ? lesson.focus : '–')}`;
+    return `${n} · ${T(TYPE_NAMES[settings['lesson.type']])}`;
   }
 
   function updateDailyGoal() {
@@ -170,8 +177,8 @@ window.TIPPTAINER_STORE.ready.then(function () {
     const mins = STATS.getDailyMinutes(stats);
     const pct = Math.min(100, Math.floor((mins / goal) * 100));   // abgerundet: 100 % erst, wenn das Ziel wirklich erreicht ist
     goalRing.style.setProperty('--p', String(pct));
-    goalText.textContent = pct >= 100 ? `Tagesziel erreicht ✓` : `${pct} %`;
-    dailyGoal.title = `Tagesziel: ${mins.toFixed(1)} von ${goal} Minuten (${pct} %)`;
+    goalText.textContent = pct >= 100 ? T('Tagesziel erreicht ✓') : T('{0} %', pct);
+    dailyGoal.title = T('Tagesziel: {0} von {1} Minuten ({2} %)', mins.toFixed(1), goal, pct);
     dailyGoal.classList.toggle('done', pct >= 100);
     // Konfetti: einmal pro Tag, wenn das Ziel auf 100 % kommt und der Schalter an ist
     if (pct >= 100 && settings['ui.confetti']) {
@@ -185,10 +192,10 @@ window.TIPPTAINER_STORE.ready.then(function () {
 
   function updateHint() {
     const o = typingOpts();
-    const parts = ['Einfach lostippen.'];
-    parts.push(o.stopOnError ? 'Falsche Zeichen müssen korrigiert werden.' : 'Fehler bleiben stehen – Rücktaste korrigiert.');
-    if (o.spaceSkipsWords) parts.push('Leertaste springt zum nächsten Wort.');
-    parts.push('Esc von vorn, Strg+← neuer Text, Strg+→ überspringen.');
+    const parts = [T('Einfach lostippen.')];
+    parts.push(o.stopOnError ? T('Falsche Zeichen müssen korrigiert werden.') : T('Fehler bleiben stehen – Rücktaste korrigiert.'));
+    if (o.spaceSkipsWords) parts.push(T('Leertaste springt zum nächsten Wort.'));
+    parts.push(T('Esc von vorn, Strg+← neuer Text, Strg+→ überspringen.'));
     typingHint.textContent = parts.join(' ');
   }
 
@@ -202,10 +209,14 @@ window.TIPPTAINER_STORE.ready.then(function () {
 
   function keyboardOpts(s, focus) {
     const guided = s['lesson.type'] === 'guided';
+    let st = statsFor(DATA.langOf(s));
+    if (s !== settings) { st = JSON.parse(JSON.stringify(st)); ENGINE.ensureUnlocked(st, s); }   // Vorschau in den Einstellungen
+    const layout = DATA.layoutOf(s), allKeys = KB.allKeys(layout);
     return {
-      unlocked: guided ? stats.unlockedChars : ALL_KEYS,
-      trainable: guided ? DATA.UNLOCK_ORDER : ALL_KEYS,
-      confidence: confidenceMap(s, stats),
+      layout,
+      unlocked: guided ? st.unlockedChars : allKeys,
+      trainable: guided ? DATA.unlockOrder(s) : allKeys,
+      confidence: confidenceMap(s, st),
       focus: guided ? focus : null,
       colors: s['keyboard.colors']
     };
@@ -230,7 +241,7 @@ window.TIPPTAINER_STORE.ready.then(function () {
     kbHeat.querySelectorAll('.kb-key').forEach((key) => {
       const ch = key.dataset.char;
       const k = stats.keys[ch];
-      if (k && k.samples > 0) key.title = `${ch}: ${fmtL(STATS.keyCpm(k))}, ${Math.round(STATS.keyAccuracy(k) * 100)} % Treffer, Lernstand ${Math.round(STATS.keyConfidence(stats, ch, target()) * 100)} %`;
+      if (k && k.samples > 0) key.title = T('{0}: {1}, {2} % Treffer, Lernstand {3} %', ch, fmtL(STATS.keyCpm(k)), Math.round(STATS.keyAccuracy(k) * 100), Math.round(STATS.keyConfidence(stats, ch, target()) * 100));
     });
   }
 
@@ -244,7 +255,7 @@ window.TIPPTAINER_STORE.ready.then(function () {
     const unlocked = new Set(stats.unlockedChars);
     const focus = lesson ? lesson.focus : null;
     const frag = document.createDocumentFragment();
-    for (const ch of DATA.unlockOrder(settings['lesson.guided.keyboardOrder'])) {
+    for (const ch of DATA.unlockOrder(settings, settings['lesson.guided.keyboardOrder'])) {
       const k = stats.keys[ch];
       const el = document.createElement('div');
       el.className = 'key-stat';
@@ -256,9 +267,9 @@ window.TIPPTAINER_STORE.ready.then(function () {
       const conf = STATS.keyConfidence(stats, ch, target());
       if (!unlocked.has(ch) && isGuided()) {
         el.classList.add('locked');
-        info.textContent = 'gesperrt';
+        info.textContent = T('gesperrt');
       } else if (!k || k.samples === 0) {
-        info.textContent = 'neu';
+        info.textContent = T('neu');
       } else {
         el.classList.add('rated');
         el.style.setProperty('--conf-hue', String(Math.round(conf * 120)));
@@ -266,7 +277,7 @@ window.TIPPTAINER_STORE.ready.then(function () {
       }
       if (ch === focus) el.classList.add('focus');
       el.title = k && k.samples > 0
-        ? `${ch}: ${fmtL(STATS.keyCpm(k))}, Trefferquote ${Math.round(STATS.keyAccuracy(k) * 100)} %, ${k.samples} Messungen, Lernstand ${Math.round(conf * 100)} %`
+        ? T('{0}: {1}, Trefferquote {2} %, {3} Messungen, Lernstand {4} %', ch, fmtL(STATS.keyCpm(k)), Math.round(STATS.keyAccuracy(k) * 100), k.samples, Math.round(conf * 100))
         : ch;
       el.append(letter, info);
       frag.appendChild(el);
@@ -288,19 +299,19 @@ window.TIPPTAINER_STORE.ready.then(function () {
     const best = done.reduce((m, s) => Math.max(m, sessionCpm(s)), 0);
     const u = SET.SPEED_UNITS[unit()].label;
     const cards = [
-      [stats.totalChars, 'Zeichen insgesamt'],
-      [stats.totalErrors, 'Fehler gesamt'],
-      [acc + '%', 'Genauigkeit (gesamt)'],
-      [fmt(avg(last10, sessionCpm)), `Ø ${u} (letzte 10)`],
-      [fmt(best), `beste ${u}`],
-      [Math.round(avg(last10, s => s.score || 0)), 'Ø Score (letzte 10)']
+      [stats.totalChars, T('Zeichen insgesamt')],
+      [stats.totalErrors, T('Fehler gesamt')],
+      [acc + '%', T('Genauigkeit (gesamt)')],
+      [fmt(avg(last10, sessionCpm)), T('Ø {0} (letzte 10)', u)],
+      [fmt(best), T('beste {0}', u)],
+      [Math.round(avg(last10, s => s.score || 0)), T('Ø {0} (letzte 10)', T('Score'))]
     ];
     statsGrid.replaceChildren(...cards.map(([v, l]) => statBox('stat-card', 'stat-value', v, 'stat-label', l)));
     renderHistory(done);
     streaks.replaceChildren(
-      statBox('streak', 'streak-num', stats.streakCurrent, 'streak-label', 'fehlerfreie Folge (letzte Lektion)'),
-      statBox('streak', 'streak-num', stats.streakBest, 'streak-label', 'beste fehlerfreie Folge'),
-      statBox('streak', 'streak-num', STATS.getDailyMinutes(stats).toFixed(1) + ' Min.', 'streak-label', 'heute geübt')
+      statBox('streak', 'streak-num', stats.streakCurrent, 'streak-label', T('fehlerfreie Folge (letzte Lektion)')),
+      statBox('streak', 'streak-num', stats.streakBest, 'streak-label', T('beste fehlerfreie Folge')),
+      statBox('streak', 'streak-num', T('{0} Min.', STATS.getDailyMinutes(stats).toFixed(1)), 'streak-label', T('heute geübt'))
     );
   }
 
@@ -319,7 +330,7 @@ window.TIPPTAINER_STORE.ready.then(function () {
       historySub.textContent = '';
       const empty = document.createElement('div');
       empty.className = 'h-empty';
-      empty.textContent = 'Nach zwei abgeschlossenen Lektionen erscheint hier dein Tempoverlauf.';
+      empty.textContent = T('Nach zwei abgeschlossenen Lektionen erscheint hier dein Tempoverlauf.');
       history.replaceChildren(empty);
       return;
     }
@@ -329,7 +340,7 @@ window.TIPPTAINER_STORE.ready.then(function () {
     const W = 1000, H = 150, n = list.length;
     const x = (i) => (i / (n - 1)) * W;
     const y = (v) => H - (v / maxV) * H;
-    const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'none', role: 'img', 'aria-label': `Tempo der letzten ${n} Lektionen` });
+    const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'none', role: 'img', 'aria-label': T('Tempo der letzten {0} Lektionen', n) });
     svg.appendChild(svgEl('line', { class: 'h-grid', x1: 0, x2: W, y1: H, y2: H }));
     const pts = vals.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`);
     svg.appendChild(svgEl('polygon', { class: 'h-area', points: `0,${H} ${pts.join(' ')} ${W},${H}` }));
@@ -339,7 +350,7 @@ window.TIPPTAINER_STORE.ready.then(function () {
     svg.appendChild(cross);
 
     const lab = (text, css) => { const s = document.createElement('span'); s.className = 'h-label'; s.textContent = text; Object.assign(s.style, css); return s; };
-    const targetLab = lab(`Ziel ${SET.formatSpeed(tgt, unit(), true)}`, { right: '0', top: `calc(${(y(tgt) / H) * 100}% - 16px)` });
+    const targetLab = lab(T('Ziel {0}', SET.formatSpeed(tgt, unit(), true)), { right: '0', top: `calc(${(y(tgt) / H) * 100}% - 16px)` });
     const lastLab = lab(SET.formatSpeed(vals[n - 1], unit(), true), { right: '0', top: `calc(${(y(vals[n - 1]) / H) * 100}% + 6px)`, color: 'var(--text)' });
     const dot = document.createElement('span'); dot.className = 'h-dot';
     dot.style.left = '100%'; dot.style.top = `${(y(vals[n - 1]) / H) * 100}%`;
@@ -351,9 +362,9 @@ window.TIPPTAINER_STORE.ready.then(function () {
     const first = vals.slice(0, k).reduce((a, b) => a + b, 0) / k;
     const last = vals.slice(-k).reduce((a, b) => a + b, 0) / k;
     const diff = (last - first) * u.factor;
-    historySub.textContent = `letzte ${n} Lektionen · ${diff >= 0 ? '+' : '−'}${Math.abs(diff).toFixed(u.digits)} ${u.label} seit Beginn`;
+    historySub.textContent = T('letzte {0} Lektionen · {1} {2} seit Beginn', n, (diff >= 0 ? '+' : '−') + Math.abs(diff).toFixed(u.digits), u.label);
 
-    const fmtDate = (ts) => new Date(ts).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    const fmtDate = (ts) => new Date(ts).toLocaleString(I18N.gebiet(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
     const hide = () => { tip.hidden = true; cross.setAttribute('visibility', 'hidden'); dot.style.left = '100%'; dot.style.top = `${(y(vals[n - 1]) / H) * 100}%`; };
     history.onmousemove = (ev) => {
       const r = history.getBoundingClientRect();
@@ -364,7 +375,7 @@ window.TIPPTAINER_STORE.ready.then(function () {
       const s = list[i];
       tip.replaceChildren();
       const b = document.createElement('b'); b.textContent = SET.formatSpeed(vals[i], unit(), true);
-      const sp = document.createElement('span'); sp.textContent = ` · ${Math.round((s.accuracy || 0) * 100)} % · ${fmtDate(s.ts)}`;
+      const sp = document.createElement('span'); sp.textContent = ` · ${T('{0} %', Math.round((s.accuracy || 0) * 100))} · ${fmtDate(s.ts)}`;
       tip.append(b, sp);
       tip.style.left = Math.max(8, Math.min(92, px)) + '%'; tip.style.top = py + '%';
       tip.hidden = false;
@@ -430,7 +441,7 @@ window.TIPPTAINER_STORE.ready.then(function () {
 
     const toUnlock = lesson.type === 'guided' ? ENGINE.nextCharsToUnlock(stats, settings) : [];
     if (toUnlock.length) stats.unlockedChars = stats.unlockedChars.concat(toUnlock);
-    STATS.saveStats(stats);
+    saveStats();
     return { cpm, acc, toUnlock };
   }
 
@@ -469,23 +480,23 @@ window.TIPPTAINER_STORE.ready.then(function () {
     };
     const title = mk('div', 'result-title');
     if (res.toUnlock.length) {
-      title.append('Neuer Buchstabe');
+      title.append(T('Neuer Buchstabe'));
       res.toUnlock.forEach(ch => title.appendChild(mk('span', 'new-key', ch)));
     } else {
-      title.textContent = 'Lektion geschafft';
+      title.textContent = T('Lektion geschafft');
     }
     resultCard.replaceChildren(
       title,
-      item(fmtL(res.cpm), 'Tempo', ref ? delta((res.cpm - ref.cpm) * u.factor, u.digits, '') : null),
-      item(Math.round(res.acc * 100) + ' %', 'Genauigkeit', ref ? delta((res.acc - ref.acc) * 100, 0, '') : null),
-      item(String(res.score), 'Score', ref ? delta(res.score - ref.score, 0, '') : null),
-      item(String(res.errors), 'Fehler')
+      item(fmtL(res.cpm), T('Tempo'), ref ? delta((res.cpm - ref.cpm) * u.factor, u.digits, '') : null),
+      item(T('{0} %', Math.round(res.acc * 100)), T('Genauigkeit'), ref ? delta((res.acc - ref.acc) * 100, 0, '') : null),
+      item(String(res.score), T('Score'), ref ? delta(res.score - ref.score, 0, '') : null),
+      item(String(res.errors), T('Fehler'))
     );
-    resultCard.title = ref ? 'Pfeile: Vergleich mit dem Durchschnitt der letzten 10 Lektionen' : '';
+    resultCard.title = ref ? T('Pfeile: Vergleich mit dem Durchschnitt der letzten 10 Lektionen') : '';
     resultCard.classList.toggle('unlock', res.toUnlock.length > 0);
     resultCard.classList.remove('fade');
     resultCard.hidden = false;
-    if (res.toUnlock.length) showToast(`Neuer Buchstabe freigeschaltet: ${res.toUnlock.join(' ')}`);
+    if (res.toUnlock.length) showToast(T('Neuer Buchstabe freigeschaltet: {0}', res.toUnlock.join(' ')));
   }
 
   function hideResult() {
@@ -523,7 +534,7 @@ window.TIPPTAINER_STORE.ready.then(function () {
   }
   // Fenster-X, Neuladen, Tab schließen: sofort senden (die Warteschlange läuft dann nicht mehr)
   window.addEventListener('pagehide', () => {
-    if (saveUnfinished()) STORE.flush(['tipptrainer.stats.v1', LESSON_NO_KEY]);
+    if (saveUnfinished()) STORE.flush([STATS.statsKey(lang()), lessonNoKey()]);
   });
 
   function skipLesson() {
@@ -580,7 +591,7 @@ window.TIPPTAINER_STORE.ready.then(function () {
   function openSettings() {
     UI.open(settingsScreen, settings, {
       previewText(draft) {
-        const st = JSON.parse(JSON.stringify(stats));
+        const st = JSON.parse(JSON.stringify(statsFor(DATA.langOf(draft))));
         ENGINE.ensureUnlocked(st, draft);
         return ENGINE.newLesson(st, draft, CFG, { customPos: 0 }).text;
       },
@@ -593,11 +604,13 @@ window.TIPPTAINER_STORE.ready.then(function () {
       onDone(newSettings) {
         const typeChanged = newSettings['lesson.type'] !== settings['lesson.type']
           || newSettings['lesson.customText.content'] !== settings['lesson.customText.content'];
+        stats = statsFor(DATA.langOf(newSettings));   // Übungssprache gewechselt → deren Lernstand
         settings = newSettings;
         SET.saveSettings(settings);
+        I18N.anwenden(settings['ui.language']);
         SET.applyTheme(settings['ui.theme']);
         if (typeChanged) lsSet(CUSTOM_POS_KEY, 0);
-        if (ENGINE.ensureUnlocked(stats, settings)) STATS.saveStats(stats);
+        if (ENGINE.ensureUnlocked(stats, settings)) saveStats();
         renderStats();
         startLesson();
       }
@@ -631,30 +644,34 @@ window.TIPPTAINER_STORE.ready.then(function () {
   $('btn-skip').addEventListener('click', (ev) => { ev.preventDefault(); skipLesson(); });
   // Statistik zurücksetzen (Knopf in Einstellungen › Sonstiges)
   function resetAllStats() {
-    if (!confirm('Statistik wirklich zurücksetzen? Freigeschaltete Buchstaben, Tastenwerte und Verlauf gehen verloren. Die Einstellungen bleiben erhalten.')) return;
-    STATS.resetStats();
+    // Nur die laufende Übungssprache; gibt es Werte für die andere, wird das dazugesagt
+    const andere = STORE.getItem(STATS.statsKey(lang() === 'en' ? 'de' : 'en')) !== null;
+    const frage = T('Statistik wirklich zurücksetzen? Freigeschaltete Buchstaben, Tastenwerte und Verlauf gehen verloren. Die Einstellungen bleiben erhalten.')
+      + (andere ? '\n\n' + T('Betrifft nur die Übungssprache {0}.', T(LANG_NAMES[lang()])) : '');
+    if (!confirm(frage)) return;
+    STATS.resetStats(lang());
     stats = STATS.defaultStats([]);
     ENGINE.ensureUnlocked(stats, settings);
-    STATS.saveStats(stats);
-    STORE.removeItem(LESSON_NO_KEY);
+    saveStats();
+    STORE.removeItem(lessonNoKey());
     STORE.removeItem(CUSTOM_POS_KEY);
     resultCard.hidden = true;
     renderStats();
     if (!UI.isOpen()) startLesson();
-    showToast('Statistik zurückgesetzt.');
+    showToast(T('Statistik zurückgesetzt.'));
   }
 
   // Beenden (nur mit Server/exe sichtbar)
   const quitBtn = $('btn-quit');
   quitBtn.hidden = !STORE.status().online;
   quitBtn.addEventListener('click', async () => {
-    if (!confirm('Tipptrainer beenden? Der Fortschritt wird gespeichert.')) return;
+    if (!confirm(T('Tipptrainer beenden? Der Fortschritt wird gespeichert.'))) return;
     saveUnfinished();
     try { await STORE.quit(); } catch (e) {}
     document.body.replaceChildren();
     const msg = document.createElement('p');
     msg.className = 'quit-msg';
-    msg.textContent = 'Der Tipptrainer wurde beendet. Dieses Browserfenster kann geschlossen werden.';
+    msg.textContent = T('Der Tipptrainer wurde beendet. Dieses Browserfenster kann geschlossen werden.');
     document.body.appendChild(msg);
   });
 
@@ -678,15 +695,15 @@ window.TIPPTAINER_STORE.ready.then(function () {
     banner.hidden = st.online && !st.error;
     banner.classList.remove('ok');
     banner.textContent = !st.online
-      ? 'Fortschritt wird nicht gespeichert: bitte Tipptrainer.exe starten (oder node tools/server.cjs --oeffnen).'
+      ? T('Fortschritt wird nicht gespeichert: bitte Tipptrainer.exe starten (oder node tools/server.cjs --oeffnen).')
       : st.error || '';
     const url = !st.online && STORE.importUrl();
     if (url) {
       const a = document.createElement('a');
       a.href = url;
       a.className = 'btn-haupt store-import';
-      a.textContent = 'Bisherigen Fortschritt in die Datenbank übernehmen';
-      a.title = 'Erst Tipptrainer.exe starten, dann hier klicken';
+      a.textContent = T('Bisherigen Fortschritt in die Datenbank übernehmen');
+      a.title = T('Erst Tipptrainer.exe starten, dann hier klicken');
       banner.append(' ', a);
     }
   }
@@ -694,7 +711,7 @@ window.TIPPTAINER_STORE.ready.then(function () {
     // kurze Bestätigung nach der Übernahme
     banner.hidden = false;
     banner.classList.add('ok');
-    banner.textContent = 'Bisheriger Fortschritt wurde in die Datenbank übernommen.';
+    banner.textContent = T('Bisheriger Fortschritt wurde in die Datenbank übernommen.');
     infoTimer = setTimeout(() => showStore(STORE.status()), 6000);
   }
   STORE.onStatus((st) => { if (infoTimer) { clearTimeout(infoTimer); infoTimer = null; } showStore(st); });

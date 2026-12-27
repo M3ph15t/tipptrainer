@@ -593,7 +593,7 @@ body.settings-open .practice-only { display: none; }
 .kb-key.flash-ok { background: color-mix(in srgb, var(--good) 30%, var(--key-bg)) !important; border-color: var(--good) !important; color: var(--good) !important; }
 .kb-key.flash-bad { background: color-mix(in srgb, var(--bad) 30%, var(--key-bg)) !important; border-color: var(--bad) !important; color: var(--bad) !important; animation: shake 0.25s; }
 [data-theme="oled"] .kb-key.flash-ok, [data-theme="oled"] .kb-key.flash-bad { background: transparent !important; }
-.keyboard.shift::before { content: '⇧ Umschalttaste'; position: absolute; top: -16px; left: 0; font-size: 11px; color: var(--accent); }
+.keyboard.shift::before { content: attr(data-shift); position: absolute; top: -16px; left: 0; font-size: 11px; color: var(--accent); }
 
 /* Gerade freigeschaltete Taste leuchtet ein paarmal auf */
 .kb-key.just-unlocked { animation: unlock-glow 1.2s ease-in-out 3; border-color: var(--accent) !important; }

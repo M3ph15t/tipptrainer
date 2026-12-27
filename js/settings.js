@@ -4,9 +4,18 @@
 
 const SETTINGS_KEY = 'tipptrainer.settings.v1';
 
+// Beispieltext für „Eigener Text“ je Übungssprache
+const CUSTOM_TEXT = {
+  de: 'Franz jagt im komplett verwahrlosten Taxi quer durch Bayern.',
+  en: 'The quick brown fox jumps over the lazy dog.'
+};
+
 // Typ: bool | int | num (0…1 als Anteil) | enum | text
 const SETTINGS_DEFS = {
   // ---- Lektionen ----
+  // Fehlt der Wert (Einstellungen aus älteren Versionen), bleibt es bei Deutsch/QWERTZ;
+  // neue Nutzer bekommen die Vorgabe nach ihrer Windows-Sprache (defaultSettings).
+  'lesson.language':             { type: 'enum', def: 'de', values: ['de', 'en'] },      // Übungssprache
   'lesson.type':                 { type: 'enum', def: 'guided', values: ['guided', 'wordlist', 'custom', 'numbers'] },
   'lesson.targetSpeed':          { type: 'int', def: 175, min: 75, max: 750 },          // Zeichen/Minute (175 = 35 WPM)
   'lesson.guided.recoverKeys':   { type: 'bool', def: false },
@@ -21,7 +30,7 @@ const SETTINGS_DEFS = {
   'lesson.length':               { type: 'num', def: 0, min: 0, max: 1 },
   'lesson.wordList.wordListSize':  { type: 'int', def: 1000, min: 10, max: 1000 },
   'lesson.wordList.longWordsOnly': { type: 'bool', def: false },
-  'lesson.customText.content':   { type: 'text', def: 'Franz jagt im komplett verwahrlosten Taxi quer durch Bayern.', max: 10000 },
+  'lesson.customText.content':   { type: 'text', def: CUSTOM_TEXT.de, max: 10000 },
   'lesson.customText.lettersOnly': { type: 'bool', def: true },
   'lesson.customText.lowercase': { type: 'bool', def: true },
   'lesson.customText.randomize': { type: 'bool', def: false },
@@ -39,9 +48,11 @@ const SETTINGS_DEFS = {
   'textInput.soundVolume':       { type: 'num', def: 0.5, min: 0, max: 1 },
   'textInput.soundTheme':        { type: 'enum', def: 'default', values: ['default', 'mechanical1', 'mechanical2', 'typewriter1', 'typewriter2'] },
   // ---- Tastatur ----
+  'keyboard.layout':             { type: 'enum', def: 'qwertz-de', values: ['qwertz-de', 'qwerty-us'] },
   'keyboard.colors':             { type: 'enum', def: 'zones', values: ['zones', 'confidence', 'off'] },
   'keyboard.pointers':           { type: 'bool', def: true },
   // ---- Sonstiges ----
+  'ui.language':                 { type: 'enum', def: 'auto', values: ['auto', 'de', 'en'] },   // Sprache der Oberfläche
   'ui.speedUnit':                { type: 'enum', def: 'wpm', values: ['wpm', 'wps', 'cpm', 'cps'] },
   'ui.historyOpen':              { type: 'bool', def: true },                            // Abschnitt „Verlauf“ aufgeklappt
   'ui.keysOpen':                 { type: 'bool', def: true },                            // Abschnitt „Tasten“ aufgeklappt
@@ -50,9 +61,14 @@ const SETTINGS_DEFS = {
   'ui.theme':                    { type: 'enum', def: 'dunkel', values: ['dunkel', 'oled', 'nacht', 'ruhig', 'hell'] }
 };
 
-function defaultSettings() {
+function defaultSettings(lang) {
   const out = {};
   for (const [k, d] of Object.entries(SETTINGS_DEFS)) out[k] = d.def;
+  if ((lang || window.TIPPTAINER_I18N.vorgabe()) === 'en') {
+    out['lesson.language'] = 'en';
+    out['keyboard.layout'] = 'qwerty-us';
+    out['lesson.customText.content'] = CUSTOM_TEXT.en;
+  }
   return out;
 }
 
@@ -80,7 +96,7 @@ function loadSettings(stats) {
     const raw = window.TIPPTAINER_STORE.getItem(SETTINGS_KEY);
     if (raw) return cleanSettings(JSON.parse(raw));
   } catch (e) { /* beschädigt → Standard */ }
-  const s = defaultSettings();
+  const s = defaultSettings(stats ? 'de' : null);   // vorhandener Lernstand stammt aus einer deutschen Version
   if (stats && Number.isFinite(stats.targetWpm)) s['lesson.targetSpeed'] = cleanValue(SETTINGS_DEFS['lesson.targetSpeed'], stats.targetWpm * 5);
   return s;
 }
@@ -91,19 +107,19 @@ function saveSettings(s) {
 
 // ---- Tempo-Einheiten (intern immer Zeichen pro Minute) ----
 const SPEED_UNITS = {
-  wpm: { label: 'WPM', name: 'Wörter pro Minute', factor: 1 / 5, digits: 0 },
-  wps: { label: 'WPS', name: 'Wörter pro Sekunde', factor: 1 / 300, digits: 2 },
-  cpm: { label: 'CPM', name: 'Zeichen pro Minute', factor: 1, digits: 0 },
-  cps: { label: 'CPS', name: 'Zeichen pro Sekunde', factor: 1 / 60, digits: 1 }
+  wpm: { label: 'WPM', name: TK('Wörter pro Minute'), factor: 1 / 5, digits: 0 },
+  wps: { label: 'WPS', name: TK('Wörter pro Sekunde'), factor: 1 / 300, digits: 2 },
+  cpm: { label: 'CPM', name: TK('Zeichen pro Minute'), factor: 1, digits: 0 },
+  cps: { label: 'CPS', name: TK('Zeichen pro Sekunde'), factor: 1 / 60, digits: 1 }
 };
 
 // ---- Themes ----
 const THEMES = [
-  ['dunkel', 'Dunkel', 'Standard, aufgeräumt'],
-  ['oled', 'OLED', 'Echtes Schwarz, Akzent Weiß'],
-  ['nacht', 'Nachtblau', 'Lebendig, Indigo'],
-  ['ruhig', 'Ruhig', 'Gedämpft, Gold'],
-  ['hell', 'Hell', 'Papierton, Terrakotta']
+  ['dunkel', TK('Dunkel'), TK('Standard, aufgeräumt')],
+  ['oled', 'OLED', TK('Echtes Schwarz, Akzent Weiß')],
+  ['nacht', TK('Nachtblau'), TK('Lebendig, Indigo')],
+  ['ruhig', TK('Ruhig'), TK('Gedämpft, Gold')],
+  ['hell', TK('Hell'), TK('Papierton, Terrakotta')]
 ];
 
 // Theme anwenden und eine Kopie im Browser merken, damit beim nächsten Laden nichts aufblitzt.
@@ -125,6 +141,7 @@ function formatSpeed(cpm, unit, withLabel) {
 
 window.TIPPTAINER_SETTINGS = {
   SETTINGS_DEFS,
+  CUSTOM_TEXT,
   SPEED_UNITS,
   THEMES,
   applyTheme,

@@ -20,7 +20,32 @@ const HOST = '127.0.0.1';
 const MAX_BODY = 2 * 1024 * 1024;
 // Automatisch beenden, wenn so lange keine Trainer-Seite mehr offen war (die Seite meldet sich jede Minute)
 const IDLE_MS = parseInt(process.env.TIPPTRAINER_LEERLAUF_MS || String(5 * 60 * 1000), 10);
-const STATS_KEY = 'tipptrainer.stats.v1';
+// Statistik je Übungssprache: Schlüssel der Seite → Zusatz der Tabellennamen. Deutsch liegt in den
+// ursprünglichen Tabellen ohne Zusatz, damit vorhandene Datenbanken unverändert weiter gelten.
+const STATS_KEYS = { 'tipptrainer.stats.v1': '', 'tipptrainer.stats.en.v1': '_en' };
+const SETTINGS_KEY = 'tipptrainer.settings.v1';
+
+// ---- Sprache ----
+// --sprache de|en (sonst Einstellung „Sprache“, sonst Windows-Sprache). Die englischen Texte stehen in
+// js/i18n-en.js; in der exe ist die Datei eingebettet.
+const SPRACHE_WAHL = (() => {
+  const i = process.argv.indexOf('--sprache');
+  const v = i >= 0 ? String(process.argv[i + 1] || '').toLowerCase() : '';
+  return v === 'de' || v === 'en' ? v : null;
+})();
+let sprache = SPRACHE_WAHL || (/^de\b/i.test(Intl.DateTimeFormat().resolvedOptions().locale) ? 'de' : 'en');
+const EN = (() => {
+  try {
+    const quelle = IS_EXE ? Buffer.from(sea.getAsset('js/i18n-en.js')).toString('utf8')
+      : require('node:fs').readFileSync(join(root, 'js', 'i18n-en.js'), 'utf8');
+    const w = {};
+    new Function('window', quelle)(w);
+    return w.TIPPTAINER_EN;
+  } catch (e) { return {}; }
+})();
+function T(text, ...werte) {
+  return ((sprache === 'en' && EN[text]) || text).replace(/\{(\d)\}/g, (m, i) => (i in werte ? String(werte[i]) : m));
+}
 
 const types = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
@@ -35,10 +60,10 @@ mkdirSync(dbDir, { recursive: true });
 if (IS_EXE) {
   const { appendFileSync } = require('node:fs');
   const logFile = join(dbDir, 'tipptrainer.log');
-  const log = (lvl) => (...a) => { try { appendFileSync(logFile, `${new Date().toISOString()} ${lvl} ${a.map(String).join(' ')}
+  const log = (fehler) => (...a) => { try { appendFileSync(logFile, `${new Date().toISOString()} ${fehler ? T('FEHLER') : 'INFO'} ${a.map(String).join(' ')}
 `); } catch (e) {} };
-  console.log = log('INFO');
-  console.error = log('FEHLER');
+  console.log = log(false);
+  console.error = log(true);
   process.on('uncaughtException', (e) => { console.error(e && e.stack || e); process.exit(1); });
 }
 const db = new DatabaseSync(process.env.TIPPTRAINER_DB || join(dbDir, 'tipptrainer.db'));
@@ -46,32 +71,48 @@ db.exec(`
   PRAGMA journal_mode = WAL;
   -- Einstellungen, Lektionsnummer, Position im eigenen Text, Gesamtwerte (Schlüssel → JSON)
   CREATE TABLE IF NOT EXISTS werte (schluessel TEXT PRIMARY KEY, wert TEXT NOT NULL, geaendert INTEGER NOT NULL);
+`);
+for (const zusatz of Object.values(STATS_KEYS)) db.exec(`
   -- Lernstand je Taste
-  CREATE TABLE IF NOT EXISTS tasten (zeichen TEXT PRIMARY KEY, treffer INTEGER NOT NULL, fehler INTEGER NOT NULL,
+  CREATE TABLE IF NOT EXISTS tasten${zusatz} (zeichen TEXT PRIMARY KEY, treffer INTEGER NOT NULL, fehler INTEGER NOT NULL,
     messungen INTEGER NOT NULL, ms REAL NOT NULL);
   -- Freigeschaltete Buchstaben in Reihenfolge der Freischaltung
-  CREATE TABLE IF NOT EXISTS freigeschaltet (reihenfolge INTEGER PRIMARY KEY, zeichen TEXT NOT NULL UNIQUE);
+  CREATE TABLE IF NOT EXISTS freigeschaltet${zusatz} (reihenfolge INTEGER PRIMARY KEY, zeichen TEXT NOT NULL UNIQUE);
   -- Jede gespielte Lektion
-  CREATE TABLE IF NOT EXISTS lektionen (ts INTEGER PRIMARY KEY, art TEXT, wpm INTEGER, cpm INTEGER, genauigkeit REAL,
+  CREATE TABLE IF NOT EXISTS lektionen${zusatz} (ts INTEGER PRIMARY KEY, art TEXT, wpm INTEGER, cpm INTEGER, genauigkeit REAL,
     score INTEGER, zeichen INTEGER, fehler INTEGER, woerter INTEGER, uebersprungen INTEGER NOT NULL DEFAULT 0);
   -- Übungsminuten je Tag
-  CREATE TABLE IF NOT EXISTS tage (datum TEXT PRIMARY KEY, minuten REAL NOT NULL);
+  CREATE TABLE IF NOT EXISTS tage${zusatz} (datum TEXT PRIMARY KEY, minuten REAL NOT NULL);
 `);
 
 const q = {
   kvGetAll: db.prepare('SELECT schluessel, wert FROM werte'),
   kvSet: db.prepare('INSERT INTO werte (schluessel, wert, geaendert) VALUES (?, ?, ?) ON CONFLICT(schluessel) DO UPDATE SET wert = excluded.wert, geaendert = excluded.geaendert'),
-  kvDel: db.prepare('DELETE FROM werte WHERE schluessel = ?'),
-  keysAll: db.prepare('SELECT * FROM tasten'),
-  keySet: db.prepare('INSERT INTO tasten (zeichen, treffer, fehler, messungen, ms) VALUES (?, ?, ?, ?, ?) ON CONFLICT(zeichen) DO UPDATE SET treffer = excluded.treffer, fehler = excluded.fehler, messungen = excluded.messungen, ms = excluded.ms'),
-  unlockedAll: db.prepare('SELECT zeichen FROM freigeschaltet ORDER BY reihenfolge'),
-  unlockedAdd: db.prepare('INSERT INTO freigeschaltet (reihenfolge, zeichen) VALUES (?, ?)'),
-  sessionsLast: db.prepare('SELECT * FROM (SELECT * FROM lektionen ORDER BY ts DESC LIMIT 100) ORDER BY ts'),
-  sessionAdd: db.prepare('INSERT OR IGNORE INTO lektionen (ts, art, wpm, cpm, genauigkeit, score, zeichen, fehler, woerter, uebersprungen) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'),
-  sessionCount: db.prepare('SELECT COUNT(*) AS n FROM lektionen'),
-  daysAll: db.prepare('SELECT datum, minuten FROM tage'),
-  daySet: db.prepare('INSERT INTO tage (datum, minuten) VALUES (?, ?) ON CONFLICT(datum) DO UPDATE SET minuten = excluded.minuten')
+  kvDel: db.prepare('DELETE FROM werte WHERE schluessel = ?')
 };
+// Abfragen für die Tabellen einer Übungssprache (z = Zusatz der Tabellennamen)
+const statsQueries = (z) => ({
+  keysAll: db.prepare(`SELECT * FROM tasten${z}`),
+  keySet: db.prepare(`INSERT INTO tasten${z} (zeichen, treffer, fehler, messungen, ms) VALUES (?, ?, ?, ?, ?) ON CONFLICT(zeichen) DO UPDATE SET treffer = excluded.treffer, fehler = excluded.fehler, messungen = excluded.messungen, ms = excluded.ms`),
+  unlockedAll: db.prepare(`SELECT zeichen FROM freigeschaltet${z} ORDER BY reihenfolge`),
+  unlockedAdd: db.prepare(`INSERT INTO freigeschaltet${z} (reihenfolge, zeichen) VALUES (?, ?)`),
+  sessionsLast: db.prepare(`SELECT * FROM (SELECT * FROM lektionen${z} ORDER BY ts DESC LIMIT 100) ORDER BY ts`),
+  sessionAdd: db.prepare(`INSERT OR IGNORE INTO lektionen${z} (ts, art, wpm, cpm, genauigkeit, score, zeichen, fehler, woerter, uebersprungen) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`),
+  sessionCount: db.prepare(`SELECT COUNT(*) AS n FROM lektionen${z}`),
+  daysAll: db.prepare(`SELECT datum, minuten FROM tage${z}`),
+  daySet: db.prepare(`INSERT INTO tage${z} (datum, minuten) VALUES (?, ?) ON CONFLICT(datum) DO UPDATE SET minuten = excluded.minuten`)
+});
+const sq = Object.fromEntries(Object.entries(STATS_KEYS).map(([key, z]) => [key, statsQueries(z)]));
+const isStatsKey = (key) => Object.hasOwn(STATS_KEYS, key);
+
+// Gespeicherte Sprachwahl übernehmen (--sprache geht vor)
+function uiLanguage() {
+  try {
+    const v = JSON.parse(q.kvGetAll.all().find(r => r.schluessel === SETTINGS_KEY).wert)['ui.language'];
+    return v === 'de' || v === 'en' ? v : null;
+  } catch (e) { return null; }
+}
+if (!SPRACHE_WAHL) sprache = uiLanguage() || sprache;
 
 function tx(fn) {
   db.exec('BEGIN');
@@ -79,14 +120,15 @@ function tx(fn) {
 }
 
 // Statistik-Objekt der Seite aus den Tabellen zusammensetzen.
-function readStats() {
+function readStats(statsKey) {
+  const t = sq[statsKey];
   const kv = Object.fromEntries(q.kvGetAll.all().map(r => [r.schluessel, r.wert]));
-  if (!(STATS_KEY in kv)) return null;
-  const base = JSON.parse(kv[STATS_KEY]);
-  base.unlockedChars = q.unlockedAll.all().map(r => r.zeichen);
-  base.keys = Object.fromEntries(q.keysAll.all().map(r => [r.zeichen, { hits: r.treffer, misses: r.fehler, samples: r.messungen, ms: r.ms }]));
-  base.daily = Object.fromEntries(q.daysAll.all().map(r => [r.datum, r.minuten]));
-  base.sessions = q.sessionsLast.all().map(r => {
+  if (!(statsKey in kv)) return null;
+  const base = JSON.parse(kv[statsKey]);
+  base.unlockedChars = t.unlockedAll.all().map(r => r.zeichen);
+  base.keys = Object.fromEntries(t.keysAll.all().map(r => [r.zeichen, { hits: r.treffer, misses: r.fehler, samples: r.messungen, ms: r.ms }]));
+  base.daily = Object.fromEntries(t.daysAll.all().map(r => [r.datum, r.minuten]));
+  base.sessions = t.sessionsLast.all().map(r => {
     const s = { ts: r.ts, type: r.art, wpm: r.wpm, cpm: r.cpm, accuracy: r.genauigkeit, score: r.score, chars: r.zeichen, errors: r.fehler, words: r.woerter };
     if (r.uebersprungen) s.skipped = true;
     return s;
@@ -97,41 +139,45 @@ function readStats() {
 const num = (v) => (Number.isFinite(v) ? v : 0);
 
 // Statistik-Objekt der Seite in die Tabellen schreiben.
-function writeStats(json) {
+function writeStats(statsKey, json) {
+  const t = sq[statsKey], z = STATS_KEYS[statsKey];
   const s = JSON.parse(json);
-  if (!s || typeof s !== 'object') throw new Error('ungültige Statistik');
+  if (!s || typeof s !== 'object') throw new Error(T('ungültige Statistik'));
   tx(() => {
     // Gesamtwerte (ohne die Teile, die eigene Tabellen haben)
     const { unlockedChars, keys, daily, sessions, ...rest } = s;
-    q.kvSet.run(STATS_KEY, JSON.stringify(rest), Date.now());
-    db.exec('DELETE FROM freigeschaltet');
-    (Array.isArray(unlockedChars) ? unlockedChars : []).forEach((ch, i) => { if (typeof ch === 'string') q.unlockedAdd.run(i, ch); });
-    db.exec('DELETE FROM tasten');
-    for (const [ch, k] of Object.entries(keys || {})) q.keySet.run(ch, num(k.hits), num(k.misses), num(k.samples), num(k.ms));
-    db.exec('DELETE FROM tage');
-    for (const [d, m] of Object.entries(daily || {})) if (/^\d{4}-\d{2}-\d{2}$/.test(d)) q.daySet.run(d, num(m));
+    q.kvSet.run(statsKey, JSON.stringify(rest), Date.now());
+    db.exec(`DELETE FROM freigeschaltet${z}`);
+    (Array.isArray(unlockedChars) ? unlockedChars : []).forEach((ch, i) => { if (typeof ch === 'string') t.unlockedAdd.run(i, ch); });
+    db.exec(`DELETE FROM tasten${z}`);
+    for (const [ch, k] of Object.entries(keys || {})) t.keySet.run(ch, num(k.hits), num(k.misses), num(k.samples), num(k.ms));
+    db.exec(`DELETE FROM tage${z}`);
+    for (const [d, m] of Object.entries(daily || {})) if (/^\d{4}-\d{2}-\d{2}$/.test(d)) t.daySet.run(d, num(m));
     // Lektionen nur anhängen – ältere bleiben in der Datenbank, auch wenn die Seite nur 100 kennt
     for (const x of Array.isArray(sessions) ? sessions : []) {
       if (!Number.isFinite(x.ts)) continue;
-      q.sessionAdd.run(x.ts, typeof x.type === 'string' ? x.type : null, num(x.wpm), Number.isFinite(x.cpm) ? x.cpm : num(x.wpm) * 5,
+      t.sessionAdd.run(x.ts, typeof x.type === 'string' ? x.type : null, num(x.wpm), Number.isFinite(x.cpm) ? x.cpm : num(x.wpm) * 5,
         num(x.accuracy), num(x.score), num(x.chars), num(x.errors), num(x.words), x.skipped ? 1 : 0);
     }
   });
 }
 
-// Statistik zurücksetzen = alle Lernwerte löschen (Einstellungen bleiben).
-function resetStats() {
+// Statistik zurücksetzen = alle Lernwerte dieser Übungssprache löschen (Einstellungen bleiben).
+function resetStats(statsKey) {
+  const z = STATS_KEYS[statsKey];
   tx(() => {
-    q.kvDel.run(STATS_KEY);
-    db.exec('DELETE FROM freigeschaltet; DELETE FROM tasten; DELETE FROM tage; DELETE FROM lektionen;');
+    q.kvDel.run(statsKey);
+    db.exec(`DELETE FROM freigeschaltet${z}; DELETE FROM tasten${z}; DELETE FROM tage${z}; DELETE FROM lektionen${z};`);
   });
 }
 
 function readAll() {
   const out = {};
-  for (const r of q.kvGetAll.all()) if (r.schluessel !== STATS_KEY) out[r.schluessel] = r.wert;
-  const st = readStats();
-  if (st !== null) out[STATS_KEY] = st;
+  for (const r of q.kvGetAll.all()) if (!isStatsKey(r.schluessel)) out[r.schluessel] = r.wert;
+  for (const key of Object.keys(STATS_KEYS)) {
+    const st = readStats(key);
+    if (st !== null) out[key] = st;
+  }
   return out;
 }
 
@@ -171,14 +217,14 @@ function windowProgramDir() {
     try { same = readFileSync(file).equals(data); } catch (e) {}
     if (!same) {
       try { writeFileSync(file, data); }
-      catch (e) { if (!existsSync(file)) { console.error('Fensterdatei nicht schreibbar:', file, e.message); return null; } }
+      catch (e) { if (!existsSync(file)) { console.error(T('Fensterdatei nicht schreibbar:'), file, e.message); return null; } }
     }
   }
   return dir;
 }
 
 function openInDefaultBrowser(url) {
-  console.log('Notlösung: öffne im Standardbrowser.');
+  console.log(T('Notlösung: öffne im Standardbrowser.'));
   exec(`start "" "${url}"`);
 }
 
@@ -186,19 +232,20 @@ function openInDefaultBrowser(url) {
 function openBrowser(watch) {
   if (process.env.TIPPTRAINER_KEIN_BROWSER) return;   // für Tests
   if (!(IS_EXE || process.argv.includes('--oeffnen'))) return;
-  const url = `http://${HOST}:${PORT}/`;
+  const url = `http://${HOST}:${PORT}/` + (SPRACHE_WAHL ? '?lang=' + SPRACHE_WAHL : '');
   const dir = windowProgramDir();
-  if (!dir) { console.error('Fensterprogramm fehlt.'); return openInDefaultBrowser(url); }
+  if (!dir) { console.error(T('Fensterprogramm fehlt.')); return openInDefaultBrowser(url); }
   const profile = join(WINDOW_DIR, 'profil');
   mkdirSync(profile, { recursive: true });
-  const p = spawn(join(dir, 'Fenster.exe'), [url, profile], { cwd: dir, stdio: 'ignore', windowsHide: false });
-  p.on('error', (e) => { console.error('Fenster ließ sich nicht starten:', e.message); openInDefaultBrowser(url); });
+  const wahl = SPRACHE_WAHL || uiLanguage();   // sonst richtet sich das Fenster nach Windows
+  const p = spawn(join(dir, 'Fenster.exe'), [url, profile, ...(wahl ? ['--sprache', wahl] : [])], { cwd: dir, stdio: 'ignore', windowsHide: false });
+  p.on('error', (e) => { console.error(T('Fenster ließ sich nicht starten:'), e.message); openInDefaultBrowser(url); });
   if (!watch) return;
   windowProc = p;
   p.on('exit', (code) => {
     windowProc = null;
-    if (code === 2) { console.error('WebView2-Laufzeit fehlt.'); return openInDefaultBrowser(url); }
-    console.log('Fenster geschlossen – beendet.');
+    if (code === 2) { console.error(T('WebView2-Laufzeit fehlt.')); return openInDefaultBrowser(url); }
+    console.log(T('Fenster geschlossen – beendet.'));
     // Kurz warten: Die Seite schickt beim Schließen noch die angefangene Lektion (keepalive).
     shutdown(1500);
   });
@@ -217,7 +264,7 @@ function allowedApi(req) {
 function readBody(req) {
   return new Promise((ok, fail) => {
     let size = 0; const chunks = [];
-    req.on('data', c => { size += c.length; if (size > MAX_BODY) { fail(new Error('zu groß')); req.destroy(); } else chunks.push(c); });
+    req.on('data', c => { size += c.length; if (size > MAX_BODY) { fail(new Error(T('zu groß'))); req.destroy(); } else chunks.push(c); });
     req.on('end', () => ok(Buffer.concat(chunks).toString('utf8')));
     req.on('error', fail);
   });
@@ -229,34 +276,35 @@ function sendJson(res, code, obj) {
 }
 
 async function api(req, res, path) {
-  if (!allowedApi(req)) return sendJson(res, 403, { fehler: 'nicht erlaubt' });
+  if (!allowedApi(req)) return sendJson(res, 403, { fehler: T('nicht erlaubt') });
   lastSeen = Date.now();
   if (path === '/api/da' && req.method === 'POST') return sendJson(res, 200, { ok: true });   // Seite ist noch offen
   if (path === '/api/beenden' && req.method === 'POST') {
     sendJson(res, 200, { ok: true });
-    console.log('Beendet über den Knopf in der Seite.');
+    console.log(T('Beendet über den Knopf in der Seite.'));
     return shutdown();
   }
   if (path === '/api/werte' && req.method === 'GET') {
-    return sendJson(res, 200, { werte: readAll(), lektionen: q.sessionCount.get().n });
+    return sendJson(res, 200, { werte: readAll(), lektionen: Object.values(sq).reduce((n, t) => n + t.sessionCount.get().n, 0) });
   }
   const m = path.match(/^\/api\/werte\/([A-Za-z0-9._-]{1,64})$/);
   if (m) {
     const key = m[1];
     if (req.method === 'PUT') {
-      if (!(req.headers['content-type'] || '').startsWith('application/json')) return sendJson(res, 415, { fehler: 'JSON erwartet' });
+      if (!(req.headers['content-type'] || '').startsWith('application/json')) return sendJson(res, 415, { fehler: T('JSON erwartet') });
       const body = await readBody(req);
       const { wert } = JSON.parse(body);
-      if (typeof wert !== 'string') return sendJson(res, 400, { fehler: 'wert fehlt' });
-      if (key === STATS_KEY) writeStats(wert); else q.kvSet.run(key, wert, Date.now());
+      if (typeof wert !== 'string') return sendJson(res, 400, { fehler: T('wert fehlt') });
+      if (isStatsKey(key)) writeStats(key, wert); else q.kvSet.run(key, wert, Date.now());
+      if (key === SETTINGS_KEY && !SPRACHE_WAHL) sprache = uiLanguage() || sprache;
       return sendJson(res, 200, { ok: true });
     }
     if (req.method === 'DELETE') {
-      if (key === STATS_KEY) resetStats(); else q.kvDel.run(key);
+      if (isStatsKey(key)) resetStats(key); else q.kvDel.run(key);
       return sendJson(res, 200, { ok: true });
     }
   }
-  return sendJson(res, 404, { fehler: 'unbekannt' });
+  return sendJson(res, 404, { fehler: T('unbekannt') });
 }
 
 const server = http.createServer(async (req, res) => {
@@ -271,23 +319,23 @@ const server = http.createServer(async (req, res) => {
     const rel = relative(root, file);
     const first = rel.split(sep)[0].toLowerCase();
     if (!rel || rel.startsWith('..') || isAbsolute(rel) || first === 'daten' || first === 'tools' || first === 'dist' || first === 'fenster') {
-      res.writeHead(403); return res.end('Verboten');
+      res.writeHead(403); return res.end(T('Verboten'));
     }
     const body = IS_EXE ? readAsset(file) : await readFile(file);
     res.writeHead(200, { 'Content-Type': types[extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
     res.end(body);
   } catch (e) {
     if (res.headersSent) return res.end();
-    if (e.code === 'ENOENT' || e.code === 'EISDIR') { res.writeHead(404); return res.end('Nicht gefunden'); }
+    if (e.code === 'ENOENT' || e.code === 'EISDIR') { res.writeHead(404); return res.end(T('Nicht gefunden')); }
     console.error(e);
-    sendJson(res, 500, { fehler: 'Serverfehler' });
+    sendJson(res, 500, { fehler: T('Serverfehler') });
   }
 });
 
 server.on('error', (e) => {
   if (e.code === 'EADDRINUSE') {
     // läuft schon (z. B. zweiter Doppelklick) → nur den Browser öffnen
-    console.log(`Der Tipptrainer läuft bereits: http://${HOST}:${PORT}/`);
+    console.log(T('Der Tipptrainer läuft bereits: {0}', `http://${HOST}:${PORT}/`));
     openBrowser(false);
     setTimeout(() => process.exit(0), 1500);
     return;
@@ -306,12 +354,12 @@ function shutdown(delayMs = 200) {
   }, delayMs);
 }
 setInterval(() => {
-  if (Date.now() - lastSeen > IDLE_MS) { console.log('Keine Trainer-Seite mehr offen – beendet.'); shutdown(); }
+  if (Date.now() - lastSeen > IDLE_MS) { console.log(T('Keine Trainer-Seite mehr offen – beendet.')); shutdown(); }
 }, Math.min(30000, IDLE_MS)).unref();
 
 server.listen(PORT, HOST, () => {
-  console.log(`Tipptrainer läuft: http://${HOST}:${PORT}/`);
-  console.log(`Datenbank: ${join(dbDir, 'tipptrainer.db')}`);
-  console.log('Beenden: Fenster schließen, Knopf „Beenden“ in der Seite, oder automatisch, wenn keine Trainer-Seite mehr offen ist.');
+  console.log(T('Tipptrainer läuft: {0}', `http://${HOST}:${PORT}/`));
+  console.log(T('Datenbank: {0}', process.env.TIPPTRAINER_DB || join(dbDir, 'tipptrainer.db')));
+  console.log(T('Beenden: Fenster schließen, Knopf „Beenden“ in der Seite, oder automatisch, wenn keine Trainer-Seite mehr offen ist.'));
   openBrowser(true);
 });

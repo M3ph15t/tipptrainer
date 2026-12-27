@@ -11,9 +11,13 @@
 //   daily: { 'YYYY-MM-DD': Minuten },                // Tagesziel
 //   lastLessonTs: number
 // }
+// Jede Übungssprache hat ihren eigenen Stand (eigener Schlüssel, eigene Tabellen im Server).
+// Deutsch behält den alten Schlüssel, damit vorhandene Daten unverändert weiter gelten.
 // Version 1 (ohne keys/targetWpm) wird beim Laden automatisch übernommen.
 
 const STATS_KEY = 'tipptrainer.stats.v1';
+const STATS_KEY_EN = 'tipptrainer.stats.en.v1';
+const statsKey = (lang) => (lang === 'en' ? STATS_KEY_EN : STATS_KEY);
 const SCHEMA_VERSION = 2;
 const MAX_SESSIONS = 100;
 
@@ -51,14 +55,14 @@ function mergeKeys(obj) {
   return out;
 }
 
-function mergeWithDefaults(obj) {
+function mergeWithDefaults(obj, lang) {
   const DATA = window.TIPPTAINER_DATA;
   const base = defaultStats([]);
   if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return base;
   const out = Object.assign({}, base);
   // Nur bekannte Buchstaben übernehmen, Reihenfolge beibehalten.
   out.unlockedChars = Array.isArray(obj.unlockedChars)
-    ? [...new Set(obj.unlockedChars.filter(c => typeof c === 'string' && DATA.UNLOCK_ORDER.includes(c)))]
+    ? [...new Set(obj.unlockedChars.filter(c => typeof c === 'string' && DATA.alphabet(lang || 'de').includes(c)))]
     : base.unlockedChars;
   // altes Zieltempo (Version 2) nur zur Übernahme in die Einstellungen behalten
   if (Number.isFinite(obj.targetWpm)) out.targetWpm = obj.targetWpm;
@@ -78,27 +82,27 @@ function mergeWithDefaults(obj) {
   return out;
 }
 
-function loadStats() {
+function loadStats(lang) {
   try {
-    const raw = window.TIPPTAINER_STORE.getItem(STATS_KEY);
+    const raw = window.TIPPTAINER_STORE.getItem(statsKey(lang));
     if (!raw) return null;
     const obj = JSON.parse(raw);
-    if (obj && typeof obj === 'object') return mergeWithDefaults(obj);
+    if (obj && typeof obj === 'object') return mergeWithDefaults(obj, lang);
   } catch (e) { /* Beschädigte Daten ignorieren und neu anfangen */ }
   return null;
 }
 
-function saveStats(stats) {
+function saveStats(stats, lang) {
   try {
-    window.TIPPTAINER_STORE.setItem(STATS_KEY, JSON.stringify(mergeWithDefaults(stats)));
+    window.TIPPTAINER_STORE.setItem(statsKey(lang), JSON.stringify(mergeWithDefaults(stats, lang)));
     return true;
   } catch (e) {
     return false;
   }
 }
 
-function resetStats() {
-  try { window.TIPPTAINER_STORE.removeItem(STATS_KEY); } catch (e) {}
+function resetStats(lang) {
+  try { window.TIPPTAINER_STORE.removeItem(statsKey(lang)); } catch (e) {}
 }
 
 function localDateKey(d) {
@@ -182,6 +186,6 @@ window.TIPPTAINER_STATS = {
   keyWpm,
   keyAccuracy,
   keyConfidence,
-  STATS_KEY,
+  statsKey,
   SCHEMA_VERSION
 };

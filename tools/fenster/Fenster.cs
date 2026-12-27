@@ -1,8 +1,10 @@
 // Fenster.cs – eigenes Programmfenster des Tipptrainers (WinForms + WebView2).
 //
-// Aufruf:  Fenster.exe <url> <profilordner>
+// Aufruf:  Fenster.exe <url> <profilordner> [--sprache de|en]
 //   url           Adresse des lokalen Trainer-Servers, z. B. http://127.0.0.1:8097/
 //   profilordner  Ordner für das WebView2-Profil; dort liegt auch fenster.txt (Fensterlage)
+//   --sprache     Sprache der Meldungen; ohne Angabe wie Windows (Deutsch, sonst Englisch).
+//                 Englische Texte: Sprache.cs
 //
 // Rückgabewerte: 0 = normal beendet, 1 = falscher Aufruf, 2 = WebView2-Laufzeit fehlt
 // (server.cjs öffnet dann den Standardbrowser).
@@ -14,6 +16,7 @@
 // Neu geschrieben nach dem Verhalten der früheren Fenster.exe, deren Quelltext verloren war.
 using System;
 using System.Drawing;
+using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
@@ -50,9 +53,13 @@ static class Fenster
     [STAThread]
     static int Main(string[] args)
     {
+        string system = CultureInfo.CurrentUICulture.Name;   // Windows-Anzeigesprache, z. B. de-DE
+        int s0 = Array.IndexOf(args, "--sprache");
+        Sprache.Setzen(s0 >= 0 && s0 + 1 < args.Length ? args[s0 + 1] : null, system);
+
         if (args.Length < 2)
         {
-            MessageBox.Show("Aufruf: Fenster.exe <url> <profilordner>", Titel);
+            MessageBox.Show(Sprache.T("Aufruf: Fenster.exe <url> <profilordner> [--sprache de|en]"), Titel);
             return 1;
         }
         string url = args[0];
@@ -68,8 +75,8 @@ static class Fenster
         try { version = CoreWebView2Environment.GetAvailableBrowserVersionString(null, null); } catch { }
         if (string.IsNullOrEmpty(version))
         {
-            MessageBox.Show("Für das Tipptrainer-Fenster fehlt die WebView2-Laufzeit von Windows.\n\n" +
-                "Sie ist in Windows 11 eingebaut und lässt sich bei Microsoft kostenlos nachinstallieren (\"WebView2 Runtime\").",
+            MessageBox.Show(Sprache.T("Für das Tipptrainer-Fenster fehlt die WebView2-Laufzeit von Windows.") + "\n\n" +
+                Sprache.T("Sie ist in Windows 11 eingebaut und lässt sich bei Microsoft kostenlos nachinstallieren (\"WebView2 Runtime\")."),
                 Titel, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return 2;
         }
@@ -91,6 +98,8 @@ static class Fenster
         view.DefaultBackgroundColor = form.BackColor;
         var props = new CoreWebView2CreationProperties();
         props.UserDataFolder = profil;
+        // Knöpfe der Rückfragen (OK/Abbrechen) in der Sprache der Oberfläche
+        props.Language = Sprache.Englisch ? "en-US" : "de";
         view.CreationProperties = props;
         form.Controls.Add(view);
 
@@ -110,11 +119,14 @@ static class Fenster
                 core.WindowCloseRequested += (o, a) => form.Close();   // window.close() in der Seite
                 core.NewWindowRequested += (o, a) => a.Handled = true;  // keine Popups/neuen Fenster
                 core.WebMessageReceived += OnMessage;
+                // Die Seite wählt bei „Automatisch“ nach der Windows-Sprache, nicht nach props.Language
+                await core.AddScriptToExecuteOnDocumentCreatedAsync(
+                    "window.TIPPTRAINER_SYSTEMSPRACHE = '" + system + "';");
                 core.Navigate(url);
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Das Fenster konnte nicht starten:\n" + ex.Message, Titel,
+                MessageBox.Show(Sprache.T("Das Fenster konnte nicht starten:") + "\n" + ex.Message, Titel,
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
                 form.Close();
             }
