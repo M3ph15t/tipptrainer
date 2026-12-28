@@ -219,6 +219,7 @@ window.TIPPTAINER_EN = {
   'ungültige Statistik': 'invalid statistics',
   'Fensterdatei nicht schreibbar:': 'Cannot write window file:',
   'Notlösung: öffne im Standardbrowser.': 'Fallback: opening in the default browser.',
+  'Browser ließ sich nicht öffnen:': 'Could not open the browser:',
   'Fensterprogramm fehlt.': 'Window program is missing.',
   'Fenster ließ sich nicht starten:': 'Could not start the window:',
   'WebView2-Laufzeit fehlt.': 'WebView2 Runtime is missing.',

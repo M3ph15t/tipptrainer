@@ -1,5 +1,17 @@
 # Changelog / Änderungen
 
+## 1.4.0 – 28.12.2026
+
+**English**
+
+- Linux build: a single executable (`Tipptrainer`) that runs the server and opens the default browser (no WebView2 window). Built with `tools/build-linux.mjs`.
+- The browser fallback now works on Linux (`xdg-open`) and macOS (`open`), not just Windows.
+
+**Deutsch**
+
+- Linux-Fassung: eine einzige Datei (`Tipptrainer`), die den Server startet und den Standardbrowser öffnet (kein WebView2-Fenster). Gebaut mit `tools/build-linux.mjs`.
+- Der Browser-Notweg funktioniert jetzt auf Linux (`xdg-open`) und macOS (`open`), nicht nur Windows.
+
 ## 1.3.0 – 27.12.2026
 
 **English**

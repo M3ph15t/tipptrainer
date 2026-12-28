@@ -225,7 +225,10 @@ function windowProgramDir() {
 
 function openInDefaultBrowser(url) {
   console.log(T('Notlösung: öffne im Standardbrowser.'));
-  exec(`start "" "${url}"`);
+  const cmd = process.platform === 'win32' ? `start "" "${url}"`
+    : process.platform === 'darwin' ? `open "${url}"`
+    : `xdg-open "${url}"`;
+  exec(cmd, (e) => { if (e) console.error(T('Browser ließ sich nicht öffnen:'), e.message); });
 }
 
 // Fenster öffnen (nur als exe oder mit --oeffnen). watch: Server beenden, wenn das Fenster zugeht.
